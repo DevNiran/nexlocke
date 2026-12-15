@@ -1,0 +1,19 @@
+# Seul ce qui sert à fabriquer l'app est suivi.
+/*
+!/.gitignore
+!/README.md
+!/build/
+/build/*
+!/build/*.cs
+/build/Program.cs
+/build/Version.cs
+!/build/page.html
+!/build/data.json
+!/build/tft.json
+!/build/icon.txt
+!/build/app.ico
+!/build/logo.ps1
+!/build/build.ps1
+!/build/publier.ps1
+!/build/assemble.py
+!/build/lib/
