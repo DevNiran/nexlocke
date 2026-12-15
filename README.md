@@ -2,6 +2,8 @@
 
 Le défi Nuzlocke pour League of Legends et Teamfight Tactics, sur Windows 11.
 
+Site : https://ngynoan.github.io/nexlocke/
+
 - **LoL** : une petite équipe de champions. Une défaite et le champion est perdu. Tu gagnes un nouveau champion tous les 25 kills (ou tous les 100 LP en classée).
 - **TFT** : pareil avec des compos. Top 4 et elle survit, sinon elle est éliminée.
 

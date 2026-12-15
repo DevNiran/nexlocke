@@ -421,6 +421,9 @@ details{margin-top:10px}summary{cursor:pointer;min-height:32px}
 @media(max-width:1150px){.duo-col,.openT{grid-template-columns:1fr}.comps{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}.wall{display:none}}
 @media(max-width:780px){.tft{grid-template-columns:1fr}.tft nav{position:static;height:auto}.tft .tabs{flex-flow:row wrap}.places{grid-template-columns:repeat(4,1fr)}.tierband{flex-direction:column}}
 .stale{border:1px solid var(--gold);border-radius:6px;padding:11px 16px;margin:0 0 14px}.copies{margin-top:28px}.copies .c::first-letter{text-transform:uppercase}
+/* Mention demandée par Riot, visible partout */
+#legal{max-width:1760px;margin:auto;padding:0 28px 22px;font-size:12px;line-height:1.45;color:var(--soft)}
+.tft #legal{grid-column:-2/-1;margin:0;align-self:end}.tft nav{grid-row:span 2}.picking #legal{padding-bottom:140px}
 /* Runs : bilan et historique */
 .endrun h3{font-family:var(--cond);font-stretch:condensed;font-size:22px;margin:24px 0 10px}
 .endtop{position:relative;min-height:320px;display:flex;align-items:flex-end;margin:-18px -20px 20px;padding:24px;border-radius:6px 6px 0 0;background:linear-gradient(90deg,var(--panel) 8%,transparent 75%),linear-gradient(0deg,var(--panel),transparent 55%),var(--hero,none) 70% 18%/cover}
@@ -522,6 +525,7 @@ nav .brand .logo{width:34px;height:34px;flex:none}
 </form></div><div id="hero"></div></section>
 
 <main id="game" hidden></main>
+<footer id="legal" lang="en">Nexlocke isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</footer>
 <dialog id="edit" aria-labelledby="editT"><form id="editF"></form></dialog>
 <dialog id="sheet" aria-labelledby="sheetT"></dialog>
 <div id="toasts"></div>
@@ -771,7 +775,6 @@ const panel=(title,...kids)=>el('section',{className:'panel'},el('h2',{textConte
 const facts=list=>el('div',{className:'nums'},...list.map(([k,v])=>el('div',{},c(v),el('span',{className:'soft',textContent:k}))));
 function rankBox(title,q){const i=['IRON','BRONZE','SILVER','GOLD','PLATINUM','EMERALD','DIAMOND','MASTER','GRANDMASTER','CHALLENGER'].indexOf(q?.tier),s=crest(Math.max(i,0));s.style.color=i<0?'#4a4a59':TIERS[i][1];
   return el('div',{className:'rank'},s,el('div',{},el('span',{className:'soft',textContent:title}),c(i<0?'Non classé':`${TIERS[i][0]}${i<7?' '+q.division:''}, ${q.lp} LP`),...(i<0?[]:[el('span',{className:'soft',textContent:`${q.w} V, ${q.l} D (${pct(q.w,q.l)})`})])))}
-const legal=()=>el('p',{className:'soft src',textContent:"Nexlocke est un projet de fan. Il n'est ni approuvé ni soutenu par Riot Games, et ne reflète pas ses opinions. League of Legends, Teamfight Tactics et Riot Games sont des marques de Riot Games, Inc."});
 function profile(){
   const out=[];
   if(P){const live=lol?.open&&lol.account;
@@ -1185,7 +1188,7 @@ function renderT(){
   const G=$('game');$('setup').hidden=true;G.hidden=false;$('tools').hidden=!S;$('tabs').hidden=false;
   tabBar(S?[['team','Compos'],['pc',`Réserve (${box().length})`],['dead',`Éliminées (${dead().length})`],['path','Trajet'],['log','Journal'],['stats','Méta'],['runs','Runs'],['profile','Profil']]:[['team','Nouvelle run'],['stats','Méta'],['runs','Runs'],['profile','Profil']]);
   if(S)$('undo').disabled=!past.length;
-  if(view==='profile')return G.replaceChildren(...profileT(),legal());
+  if(view==='profile')return G.replaceChildren(...profileT());
   if(view==='stats')return G.replaceChildren(...metaList());
   if(view==='runs')return G.replaceChildren(...runsView());
   if(!S)return G.replaceChildren(setupT());
@@ -1372,7 +1375,7 @@ function render(){
   $('setup').hidden=!free;$('game').hidden=free;$('tools').hidden=!S;$('tabs').hidden=false;
   const tabs=S?[['team','Équipe'],['pc',`PC (${box().length})`],['dead',`Mémorial (${dead().length})`],['path','Trajet'],['log','Journal'],['stats','Stats'],['skins','Skins'],['runs','Runs'],['profile','Profil']]:[['team','Nouvelle run'],['stats','Stats'],['skins','Skins'],['runs','Runs'],['profile','Profil']];
   tabBar(tabs);
-  if(view==='profile')$('game').replaceChildren(...profile(),legal());
+  if(view==='profile')$('game').replaceChildren(...profile());
   if(view==='stats')$('game').replaceChildren(...stats());
   if(view==='skins'){skinSeen=JSON.stringify(P?.skins);$('game').replaceChildren(...skinsView())}
   if(!S){if(view==='runs')$('game').replaceChildren(...runsView());return}
