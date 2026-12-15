@@ -6,7 +6,6 @@
 !/build/
 /build/*
 !/build/*.cs
-/build/Program.cs
 /build/Version.cs
 !/build/page.html
 !/build/data.json
