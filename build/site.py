@@ -1,4 +1,5 @@
 """Fabrique le site (docs/) : accueil français et anglais, conditions et confidentialité."""
+import os
 DL = 'https://github.com/ngynoan/nexlocke/releases/latest'
 GH = 'https://github.com/ngynoan/nexlocke'
 LOGO = '<svg viewBox="0 0 256 256" aria-hidden="true"><path d="M178.5 40.5 229 69.5V186.5L128 244.5 27 186.5V69.5L128 11.5Z" fill="#11121c" stroke="#f4f2ee" stroke-width="11"/><path d="M56 77 98 131V186H56Z" fill="#f25c6b"/><path d="M200 179 158 125V74H200Z" fill="#5fd6ff"/><path d="M52 56 104 74 204 200 152 182Z" fill="#f4f2ee"/></svg>'
@@ -34,6 +35,9 @@ def page(file, lang, title, desc, body, other):
 <main>{body}</main>
 <footer><nav><a href="conditions.html{'' if fr else '#en'}">{"Conditions d'utilisation" if fr else 'Terms of Service'}</a><a href="confidentialite.html{'' if fr else '#en'}">{'Confidentialité' if fr else 'Privacy Policy'}</a><a href="{GH}/issues">Contact</a></nav><div lang="en">{LEGAL}</div></footer></body></html>
 '''
+    if file == 'en.html':  # Dossier : Riot vérifie le site à l'adresse en.html/riot.txt.
+        os.makedirs('docs/en.html', exist_ok=True)
+        file, html = 'en.html/index.html', html.replace('<head>', '<head><base href="../">', 1)
     open('docs/' + file, 'w', encoding='utf-8', newline='\n').write(html)
 
 page('index.html', 'fr', 'Nexlocke, le défi Nuzlocke pour LoL et TFT', 'Une app Windows gratuite pour jouer un Nuzlocke sur League of Legends et Teamfight Tactics.', f'''
@@ -86,3 +90,5 @@ page('confidentialite.html', 'fr', 'Confidentialité de Nexlocke', 'Ce que Nexlo
 open('docs/style.css', 'w', encoding='utf-8', newline='\n').write(CSS.lstrip())
 open('docs/icone.svg', 'w', encoding='utf-8', newline='\n').write(LOGO.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))
 open('docs/.nojekyll', 'w').close()
+for f in ('docs/riot.txt', 'docs/en.html/riot.txt'):  # Preuve demandée par Riot que le site est à nous.
+    open(f, 'w', newline='').write('523146d1-3a63-404b-a9a0-965c1ceed68d')
