@@ -27,6 +27,7 @@ footer{border-top:1px solid var(--line);margin-top:90px;padding-top:24px;padding
 .doc{max-width:760px}.doc h1{font-size:52px;margin:44px 0 6px}.doc h2{font-size:27px;margin:34px 0 6px}.doc hr{border:0;border-top:1px solid var(--line);margin:60px 0}
 @media(max-width:760px){.duo,.doors{grid-template-columns:1fr}section{margin:60px 0}.hero{padding-top:26px}}
 '''
+CHECKED = ('en.html', 'lol.html', 'lol-en.html', 'tft.html', 'tft-en.html')
 def page(file, lang, title, desc, body, other, game=''):
     fr = lang == 'fr'
     home = 'index.html' if fr else 'en.html'
@@ -37,9 +38,9 @@ def page(file, lang, title, desc, body, other, game=''):
 <main>{body}</main>
 <footer><nav><a href="conditions.html{'' if fr else '#en'}">{"Conditions d'utilisation" if fr else 'Terms of Service'}</a><a href="confidentialite.html{'' if fr else '#en'}">{'Confidentialité' if fr else 'Privacy Policy'}</a><a href="{GH}/issues">Contact</a></nav><div lang="en">{LEGAL}</div></footer></body></html>
 '''
-    if file == 'en.html':  # Dossier : Riot vérifie le site à l'adresse en.html/riot.txt.
-        os.makedirs('docs/en.html', exist_ok=True)
-        file, html = 'en.html/index.html', html.replace('<head>', '<head><base href="../">', 1)
+    if file in CHECKED:  # Dossier : Riot vérifie le site à l'adresse page.html/riot.txt.
+        os.makedirs('docs/' + file, exist_ok=True)
+        file, html = file + '/index.html', html.replace('<head>', '<head><base href="../">', 1)
     open('docs/' + file, 'w', encoding='utf-8', newline='\n').write(html)
 
 FR, EN = '<a href="%s" lang="fr">Français</a>', '<a href="%s" lang="en">English</a>'
@@ -135,5 +136,5 @@ page('confidentialite.html', 'fr', 'Confidentialité de Nexlocke', 'Ce que Nexlo
 open('docs/style.css', 'w', encoding='utf-8', newline='\n').write(CSS.lstrip())
 open('docs/icone.svg', 'w', encoding='utf-8', newline='\n').write(LOGO.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))
 open('docs/.nojekyll', 'w').close()
-for f in ('docs/riot.txt', 'docs/en.html/riot.txt'):  # Preuve demandée par Riot que le site est à nous.
-    open(f, 'w', newline='').write('523146d1-3a63-404b-a9a0-965c1ceed68d')
+for f in ('docs/riot.txt', *(f'docs/{x}/riot.txt' for x in CHECKED)):  # Preuve demandée par Riot que le site est à nous.
+    open(f, 'w', newline='').write('ee9d714d-7e94-409d-b78c-95e725c860f0')
