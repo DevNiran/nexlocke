@@ -211,6 +211,8 @@ ol.log li{padding:10px 0;border-bottom:1px solid var(--line)}
 .rank svg{width:76px;height:50px;flex:none}
 .rank span{display:block}
 .rank .c{font-size:21px}
+.rank .late{color:var(--gold)}
+.rank button{margin-top:8px}
 .nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px 24px}
 .nums .c{display:block;font-size:28px;line-height:1.15;color:var(--gold);overflow-wrap:anywhere}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;align-items:start}
@@ -385,6 +387,7 @@ details{margin-top:10px}summary{cursor:pointer;min-height:32px}
 .prio li{display:grid;grid-template-columns:26px auto 104px 1fr;align-items:center;gap:12px;padding:9px 12px;border-radius:6px;background:var(--up)}
 .prio .hex{width:50px;height:57px}
 .rank{font-size:30px;color:var(--gold)}
+div.rank{font-size:15px;color:inherit}
 .who2 .c{display:block;font-size:20px;line-height:1.15}.who2 .soft{font-size:13px}
 .its2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px 10px}
 .its2>span{display:flex;gap:8px;align-items:center;font-size:14px;line-height:1.25}
@@ -784,7 +787,35 @@ function remember(){if(!lol.open||!lol.account||!lol.account.name)return;
   const fresh=lol.games||[],games=[...fresh,...old.filter(g=>!fresh.some(x=>x.id===g.id))].sort((a,b)=>b.at-a.at).slice(0,20);
   const told=same?P.tgames||[]:[],tgames=[...(lol.tgames||[]),...told.filter(g=>!(lol.tgames||[]).some(x=>x.id===g.id))].sort((a,b)=>b.at-a.at).slice(0,20);
   const o=same&&lol.tft?P:lol;
-  P={skins:lol.skins||(same?P.skins:null),rtft:o.rtft,rdbl:o.rdbl,tgames,account:lol.account,solo:o.solo,flex:o.flex,mastery:o.mastery||[],games,at:Date.now()};store.set(KEY+'-profile',P);dress()}
+  const was=same?P:{};
+  P={skins:lol.skins||(same?P.skins:null),rtft:o.rtft||was.rtft,rdbl:o.rdbl||was.rdbl,rseen:was.rseen,late:was.late,tgames,account:lol.account,solo:o.solo,flex:o.flex,mastery:o.mastery||[],games,at:Date.now()};tally();store.set(KEY+'-profile',P);dress()}
+// Classement TFT : le client LoL donne tout. TFT seul ne donne que les places : on compte les parties, les LP restent ceux de la dernière lecture.
+const RTFT={rtft:1100,rdbl:1160};
+function tally(){
+  const seen=new Set(P.rseen||[]);P.late={...P.late};
+  for(const [k,queue] of Object.entries(RTFT)){
+    const l=P.tgames.filter(g=>g.queue===queue&&g.set===TFT.set).sort((a,b)=>a.at-b.at),r=P[k];
+    if(!lol.tft&&lol[k]){for(const g of l)seen.add(g.id);P.late[k]=0;continue}
+    if(!r)continue;
+    if(!P.rseen)for(const g of l.slice(0,r.w+r.l))seen.add(g.id);
+    const add=l.filter(g=>!seen.has(g.id));if(!add.length)continue;
+    const first=add.filter(g=>g.place===1).length;P[k]={...r,w:r.w+first,l:r.l+add.length-first};P.late[k]=(P.late[k]||0)+add.length;
+    for(const g of add)seen.add(g.id);
+  }
+  P.rseen=[...seen].slice(-60);
+}
+const RANKS=['IRON','BRONZE','SILVER','GOLD','PLATINUM','EMERALD','DIAMOND','MASTER','GRANDMASTER','CHALLENGER'];
+function rankT(title,k){
+  const q=P[k],late=P.late?.[k]||0,n=q?q.w+q.l:0,b=rankBox(title,q),d=b.lastChild;
+  if(n){if(d.children.length>2)d.lastChild.remove();d.append(el('span',{className:'soft',textContent:`${many(n,'partie')}, ${q.w} fois premier`}))}
+  if(late)d.append(el('span',{className:'soft late',textContent:late>1?`LP d'avant tes ${late} dernières parties`:"LP d'avant ta dernière partie"}),btn('Mettre à jour mes LP',()=>askRank(title,k)));
+  return b}
+function askRank(title,k){
+  const F=$('editF'),q=P[k],t=picker('Rang',RANKS.map((r,i)=>[r,TIERS[i][0]])),v=picker('Division',['IV','III','II','I'].map(x=>[x,x])),n=el('input',{type:'number',min:0,value:q?.lp||0,required:true}),dv=el('label',{},'Division',v);
+  t.value=RANKS.includes(q?.tier)?q.tier:'IRON';v.value=['IV','III','II','I'].includes(q?.division)?q.division:'IV';
+  const fit=()=>{const top=RANKS.indexOf(t.value)>6;dv.hidden=top;n.max=top?5000:100};t.onchange=fit;fit();
+  F.replaceChildren(el('h2',{id:'editT',textContent:title}),el('p',{className:'soft',textContent:'Recopie ton rang affiché dans TFT. Il se remplit tout seul quand tu ouvres le client LoL.'}),el('label',{},'Rang',t),dv,el('label',{},'LP',n),el('div',{className:'row'},el('button',{className:'go',textContent:'Enregistrer'}),btn('Fermer',()=>$('edit').close())));
+  F.onsubmit=ev=>{ev.preventDefault();$('edit').close();P[k]={...P[k],tier:t.value,division:RANKS.indexOf(t.value)>6?'I':v.value,lp:+n.value};P.late={...P.late,[k]:0};store.set(KEY+'-profile',P);render()};$('edit').showModal()}
 // ---------- Skins possédés ----------
 const owned=id=>(P?.skins||[]).filter(s=>Math.floor(s[0]/1000)===champs[id]?.k).map(s=>({id,num:s[0]%1000,n:s[1]}));
 const ownSkin=id=>{const l=owned(id);return l.length?l[(S?S.seed>>>0:0)%l.length].num:0};
@@ -898,7 +929,7 @@ function progress(){
   if(!ranked()){const n=Math.min(S.kills,KILLS);return {n,max:KILLS,text:S.kills<KILLS?`${n} / ${KILLS} kills`:'Tirage à la prochaine partie',left:S.kills<KILLS?`Encore ${KILLS-n} kill${KILLS-n>1?'s':''}`:'Tirage à la prochaine partie'}}
   if(S.lp===null)return {n:0,max:LP,text:'Compteur lancé dès que tu seras classé',left:'En attente de ton classement'};
   const n=S.lp-S.lp0-S.cp*LP;return {n:Math.max(n,0),max:LP,text:`${signed(n).replace('+','')} / ${LP} LP`,left:`Encore ${LP-n} LP`}}
-function hunted(){const g=progress(),segs=el('span',{className:'segs'});segs.setAttribute('aria-hidden','true');for(let i=0;i<25;i++)segs.append(el('i',{className:(i+1)/25<=g.n/g.max?'on':''}));
+function hunted(){const g=progress(),segs=el('span',{className:'segs'});segs.setAttribute('aria-hidden','true');const N=tft()&&!ranked()?g.max:25;for(let i=0;i<N;i++)segs.append(el('i',{className:(i+1)/N<=g.n/g.max?'on':''}));
   return el('div',{className:'hunt'},el('span',{className:'c',textContent:tft()?'Prochaine compo':'Prochain champion'}),segs,el('span',{className:'c',textContent:g.text}))}
 
 // ---------- Trajet ----------
@@ -1215,7 +1246,7 @@ function setupT(){
   return el('div',{className:'openT'},F,wall)}
 
 function profileT(){const out=[],live=lol?.open&&lol.account;
-  if(P)out.push(el('section',{className:'panel who'},el('img',{className:'ava',alt:'',src:`${DD}/cdn/${ver}/img/profileicon/${+P.account.icon}.png`}),el('div',{className:'id'},el('h1',{},P.account.name,el('span',{className:'soft',textContent:`#${P.account.tag}`})),el('p',{className:'soft',textContent:live?'Compte relié en ce moment.':'Client fermé.'})),rankBox('TFT classé',P.rtft),rankBox('Double Up',P.rdbl)));
+  if(P)out.push(el('section',{className:'panel who'},el('img',{className:'ava',alt:'',src:`${DD}/cdn/${ver}/img/profileicon/${+P.account.icon}.png`}),el('div',{className:'id'},el('h1',{},P.account.name,el('span',{className:'soft',textContent:`#${P.account.tag}`})),el('p',{className:'soft',textContent:live?'Compte relié en ce moment.':'Client fermé.'})),rankT('TFT classé','rtft'),rankT('Double Up','rdbl')));
   else out.push(panel('Aucun compte relié',el('p',{className:'soft',textContent:'Ouvre le client LoL et connecte-toi : ton compte apparaîtra ici.'})));
   if(S){const p=S.path.map(g=>g.p),best=S.team.filter(e=>e.wins).sort((a,b)=>b.wins-a.wins)[0];
     out.push(panel(`Run #${S.run}${S.over?' (terminée)':''}`,facts([['Parties',p.length],['Place moyenne',p.length?num(p.reduce((a,b)=>a+b)/p.length):'Aucune'],['Taux de top 4',pct(p.filter(x=>x<5).length,p.filter(x=>x>4).length)],['Premières places',p.filter(x=>x===1).length],['Compos en vie',alive().length],['Éliminées',dead().length],['Meilleure compo',best?`${label(best)}, niv. ${lvl(best)}`:'Aucune']])))}
