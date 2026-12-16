@@ -2,14 +2,14 @@
 
 Le défi Nuzlocke pour League of Legends et Teamfight Tactics, sur Windows 11.
 
-Site : https://ngynoan.github.io/nexlocke/
+Site : https://devniran.github.io/nexlocke/
 
 - **LoL** : une petite équipe de champions. Une défaite et le champion est perdu. Tu gagnes un nouveau champion tous les 25 kills (ou tous les 100 LP en classée).
 - **TFT** : pareil avec des compos. Top 4 et elle survit, sinon elle est éliminée.
 
 ## Installer
 
-Télécharge `Nexlocke.exe` dans la [dernière version](https://github.com/ngynoan/nexlocke/releases/latest), ouvre-la et réponds Oui. Windows peut afficher un avertissement, car l'app n'est pas signée. Elle se met ensuite à jour toute seule.
+Télécharge `Nexlocke.exe` dans la [dernière version](https://github.com/DevNiran/nexlocke/releases/latest), ouvre-la et réponds Oui. Windows peut afficher un avertissement, car l'app n'est pas signée. Elle se met ensuite à jour toute seule.
 
 ## Ce que l'app lit
 

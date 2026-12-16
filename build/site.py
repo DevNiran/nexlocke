@@ -1,7 +1,7 @@
 """Fabrique le site (docs/) : accueil français et anglais, conditions et confidentialité."""
 import os
-DL = 'https://github.com/ngynoan/nexlocke/releases/latest'
-GH = 'https://github.com/ngynoan/nexlocke'
+DL = 'https://github.com/DevNiran/nexlocke/releases/latest'
+GH = 'https://github.com/DevNiran/nexlocke'
 LOGO = '<svg viewBox="0 0 256 256" aria-hidden="true"><path d="M178.5 40.5 229 69.5V186.5L128 244.5 27 186.5V69.5L128 11.5Z" fill="#11121c" stroke="#f4f2ee" stroke-width="11"/><path d="M56 77 98 131V186H56Z" fill="#f25c6b"/><path d="M200 179 158 125V74H200Z" fill="#5fd6ff"/><path d="M52 56 104 74 204 200 152 182Z" fill="#f4f2ee"/></svg>'
 LEGAL = "Nexlocke isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc."
 CSS = '''
