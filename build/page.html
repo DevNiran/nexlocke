@@ -227,7 +227,12 @@ ol.log li{padding:10px 0;border-bottom:1px solid var(--line)}
 .ava{width:96px;height:96px;border-radius:6px;border:2px solid var(--gold);background:var(--up)}
 .id{flex:1 1 260px}
 .rank{display:flex;gap:12px;align-items:center}
-.rank svg{width:76px;height:50px;flex:none}
+.ranks{flex:1 1 100%;display:grid;grid-template-columns:repeat(4,1fr);gap:18px 20px;padding-top:18px;border-top:1px solid var(--up)}
+.rank img{width:92px;height:76px;object-fit:contain;flex:none}
+.rank.none img{filter:brightness(2.6)}
+@media(max-width:1150px){.ranks{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.ranks{grid-template-columns:1fr}}
+.rank .lp{font-size:17px;font-weight:600}
 .rank span{display:block}
 .rank .c{font-size:21px}
 .rank .late{color:var(--gold)}
@@ -675,10 +680,6 @@ function card(e){
   if(!e.dead){n.setAttribute('aria-pressed',sel===e.id);n.disabled=!!S.over;n.dataset.id=e.id;n.onclick=()=>choose(e)}
   return n;
 }
-function crest(i){const w=Math.min(i,9),s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 100 64');s.setAttribute('aria-hidden','true');
-  let d='';const n=2+Math.floor(w/3);
-  for(let k=0;k<n;k++){const y=12+k*11,x=4+k*7+(9-w);d+=`<path d="M${x} ${y-6}L42 ${y+10}L42 ${y+18}L${x+8} ${y+5}Z"/><path d="M${100-x} ${y-6}L58 ${y+10}L58 ${y+18}L${92-x} ${y+5}Z"/>`}
-  s.innerHTML=`<g fill="currentColor"><g opacity=".75">${d}</g><path d="M50 ${14-w}L63 32L50 60L37 32Z"/></g><path d="M50 ${21-w}L57 32L50 47L43 32Z" fill="#fff" opacity=".45"/>`;return s}
 function picker(title,items){const s=el('select',{},...items.map(([v,t])=>el('option',{value:v,textContent:t})));s.setAttribute('aria-label',title);return s}
 function play(){
   const e=S.team.find(x=>x.id===sel),A=el('div',{className:'row'}),m=el('p',{className:'c msg'});m.setAttribute('role','status');
@@ -827,7 +828,7 @@ function tally(){
 }
 function rankT(title,k){
   const q=P[k],late=P.late?.[k]||0,n=q?q.w+q.l:0,b=rankBox(title,q),d=b.lastChild;
-  if(n){if(d.children.length>2)d.lastChild.remove();d.append(el('span',{className:'soft',textContent:`${many(n,'partie')}, ${q.w} fois premier`}))}
+  if(n){if(d.children.length>3)d.lastChild.remove();d.append(el('span',{className:'soft',textContent:`${many(n,'partie')}, ${q.w} fois premier`}))}
   if(late)d.append(el('span',{className:'soft late',textContent:'LP mis à jour dès que tu ouvres le client LoL'}));
   return b}
 // ---------- Skins possédés ----------
@@ -855,15 +856,19 @@ const icon=id=>COMP[id]?compIcon(id):id?el('img',{alt:'',src:`${DD}/cdn/${ver}/i
 const pct=(w,l)=>w+l?`${Math.round(w/(w+l)*100)} %`:'Aucune';
 const panel=(title,...kids)=>el('section',{className:'panel'},el('h2',{textContent:title}),...kids);
 const facts=list=>el('div',{className:'nums'},...list.map(([k,v])=>el('div',{},c(v),el('span',{className:'soft',textContent:k}))));
-function rankBox(title,q){const i=['IRON','BRONZE','SILVER','GOLD','PLATINUM','EMERALD','DIAMOND','MASTER','GRANDMASTER','CHALLENGER'].indexOf(q?.tier),s=crest(Math.max(i,0));s.style.color=i<0?'#4a4a59':TIERS[i][1];
-  return el('div',{className:'rank'},s,el('div',{},el('span',{className:'soft',textContent:title}),c(i<0?'Non classé':`${TIERS[i][0]}${i<7?' '+q.division:''}, ${q.lp} LP`),...(i<0?[]:[el('span',{className:'soft',textContent:`${q.w} V, ${q.l} D (${pct(q.w,q.l)})`})])))}
+// Emblèmes officiels, gardés dans la page pour s'afficher aussi sans connexion.
+const EMBLEMS=@@RANGS@@;
+function rankBox(title,q){const i=['IRON','BRONZE','SILVER','GOLD','PLATINUM','EMERALD','DIAMOND','MASTER','GRANDMASTER','CHALLENGER'].indexOf(q?.tier),t=c(i<0?'Non classé':`${TIERS[i][0]}${i<7?' '+q.division:''}`);if(i>=0)t.style.color=TIERS[i][1];
+  return el('div',{className:'rank'+(i<0?' none':'')},el('img',{alt:'',src:EMBLEMS[i<0?'UNRANKED':q.tier]}),el('div',{},el('span',{className:'soft',textContent:title}),t,...(i<0?[]:[el('span',{className:'lp',textContent:`${q.lp} LP`}),el('span',{className:'soft',textContent:`${q.w} V, ${q.l} D (${pct(q.w,q.l)})`})])))}
+// Les deux jeux sur chaque profil, celui du mode ouvert en premier.
+function ranks(){const l=[rankBox('LoL Solo/Duo',P.solo),rankBox('LoL Flex',P.flex)],t=[rankT('TFT classé','rtft'),rankT('TFT Double Up','rdbl')];return el('div',{className:'ranks'},...(tft()?[...t,...l]:[...l,...t]))}
 function profile(){
   const out=[];
   if(P){const live=lol?.open&&lol.account;
     out.push(el('section',{className:'panel who'},el('img',{className:'ava',alt:'',src:`${DD}/cdn/${ver}/img/profileicon/${+P.account.icon}.png`}),
       el('div',{className:'id'},el('h1',{},P.account.name,el('span',{className:'soft',textContent:`#${P.account.tag}`})),el('p',{className:'soft',textContent:`${P.account.level?`Niveau ${P.account.level}. `:''}${live?'Compte relié en ce moment.':`Client fermé, dernière lecture le ${new Date(P.at).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})}.`}`}),
         ...(S?[el('p',{className:'soft',textContent:S.owner?`Run #${S.run} liée à ${S.owner.name}.`:`Run #${S.run} pas encore liée à un compte.`})]:[])),
-      rankBox('Solo/Duo',P.solo),rankBox('Flex',P.flex)));
+      ranks()));
   }else out.push(panel('Aucun compte relié',el('p',{className:'soft',textContent:"Ouvre le client LoL et connecte-toi : ton compte apparaîtra ici. La liaison ne marche qu'avec l'application Windows."})));
   if(S){const best=S.team.filter(e=>e.wins).sort((a,b)=>b.wins-a.wins)[0],[k,d,a,n]=S.kda,s=Math.abs(S.streak);
     out.push(panel(`Run #${S.run}${S.over?' (terminée)':''}`,facts([['Parties',S.wins+S.losses],['Victoires',S.wins],['Défaites',S.losses],['Taux de victoire',pct(S.wins,S.losses)],['Série en cours',s?`${s} ${S.streak>0?'victoire':'défaite'}${s>1?'s':''}`:'Aucune'],['Vivants',alive().length],['Morts',dead().length],['KDA des parties détectées',n?((k+a)/Math.max(d,1)).toFixed(2).replace('.',','):'Aucun'],['Meilleur champion',best?`${label(best)}, niv. ${lvl(best)}`:'Aucun']])))}
@@ -1309,7 +1314,7 @@ function setupT(){
   return el('div',{className:'openT'},F,wall)}
 
 function profileT(){const out=[],live=lol?.open&&lol.account;
-  if(P)out.push(el('section',{className:'panel who'},el('img',{className:'ava',alt:'',src:`${DD}/cdn/${ver}/img/profileicon/${+P.account.icon}.png`}),el('div',{className:'id'},el('h1',{},P.account.name,el('span',{className:'soft',textContent:`#${P.account.tag}`})),el('p',{className:'soft',textContent:live?'Compte relié en ce moment.':'Client fermé.'})),rankT('TFT classé','rtft'),rankT('Double Up','rdbl')));
+  if(P)out.push(el('section',{className:'panel who'},el('img',{className:'ava',alt:'',src:`${DD}/cdn/${ver}/img/profileicon/${+P.account.icon}.png`}),el('div',{className:'id'},el('h1',{},P.account.name,el('span',{className:'soft',textContent:`#${P.account.tag}`})),el('p',{className:'soft',textContent:live?'Compte relié en ce moment.':'Client fermé.'})),ranks()));
   else out.push(panel('Aucun compte relié',el('p',{className:'soft',textContent:'Ouvre le client LoL et connecte-toi : ton compte apparaîtra ici.'})));
   if(S){const p=S.path.map(g=>g.p),best=S.team.filter(e=>e.wins).sort((a,b)=>b.wins-a.wins)[0];
     out.push(panel(`Run #${S.run}${S.over?' (terminée)':''}`,facts([['Parties',p.length],['Place moyenne',p.length?num(p.reduce((a,b)=>a+b)/p.length):'Aucune'],['Taux de top 4',pct(p.filter(x=>x<5).length,p.filter(x=>x>4).length)],['Premières places',p.filter(x=>x===1).length],['Compos en vie',alive().length],['Éliminées',dead().length],['Meilleure compo',best?`${label(best)}, niv. ${lvl(best)}`:'Aucune']])))}
