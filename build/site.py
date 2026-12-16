@@ -19,19 +19,21 @@ header a:not(.brand){color:var(--soft);text-decoration:none}header a:not(.brand)
 .note{display:block;margin-top:12px;font-size:15px;color:var(--soft)}
 img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:10px;box-shadow:0 26px 70px #0009}
 section{margin:84px 0}h2{font-size:clamp(32px,4.4vw,48px);margin:0 0 18px}section>p{max-width:66ch;color:var(--soft)}
-.duo{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-bottom:34px}.duo h3{font-size:30px;margin:0 0 8px}.duo .lol h3{color:var(--red)}.duo .tft h3{color:var(--blue)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-bottom:34px}.duo h3{font-size:28px;margin:0 0 8px;color:var(--red)}.tft .duo h3{color:var(--blue)}
 ul{padding-left:20px;margin:0}li{margin:7px 0}li::marker{color:var(--gold)}
 footer{border-top:1px solid var(--line);margin-top:90px;padding-top:24px;padding-bottom:44px;color:var(--soft);font-size:14px}footer nav{display:flex;flex-wrap:wrap;gap:8px 24px;margin-bottom:14px}
+.tft{background:radial-gradient(1000px 620px at 88% -6%,#1d3f86,transparent 70%),#090e22;--line:#2a3868;--soft:#aab4d8;--gold:#ffcf4a}.tft .go{background:var(--blue);color:#04202e}.tft .go:hover{background:#9be6ff}
+.doors{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin:34px 0}.door{display:block;color:var(--text);text-decoration:none;border-radius:12px}.door h2{margin:22px 0 8px}.door p{margin:0 0 12px;color:var(--soft)}.door.l h2,.door.l b{color:var(--red)}.door.t h2,.door.t b{color:var(--blue)}.door b{font-family:var(--cond);font-size:22px}.door:hover b{text-decoration:underline}.door:hover img{border-color:var(--soft)}.door.t{background:none}
 .doc{max-width:760px}.doc h1{font-size:52px;margin:44px 0 6px}.doc h2{font-size:27px;margin:34px 0 6px}.doc hr{border:0;border-top:1px solid var(--line);margin:60px 0}
-@media(max-width:760px){.duo{grid-template-columns:1fr}section{margin:60px 0}.hero{padding-top:26px}}
+@media(max-width:760px){.duo,.doors{grid-template-columns:1fr}section{margin:60px 0}.hero{padding-top:26px}}
 '''
-def page(file, lang, title, desc, body, other):
+def page(file, lang, title, desc, body, other, game=''):
     fr = lang == 'fr'
     home = 'index.html' if fr else 'en.html'
     html = f'''<!DOCTYPE html>
 <html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{title}</title><meta name="description" content="{desc}"><link rel="icon" href="icone.svg"><link rel="stylesheet" href="style.css"></head>
-<body><header><a class="brand" href="{home}">{LOGO}NEXLOCKE</a><a href="{DL}">{'Télécharger' if fr else 'Download'}</a><a href="{GH}">{'Code source' if fr else 'Source code'}</a>{other}</header>
+<body class="{game}"><header><a class="brand" href="{home}">{LOGO}NEXLOCKE</a><a href="lol{'' if fr else '-en'}.html">LoL</a><a href="tft{'' if fr else '-en'}.html">TFT</a><a href="{DL}">{'Télécharger' if fr else 'Download'}</a><a href="{GH}">{'Code source' if fr else 'Source code'}</a>{other}</header>
 <main>{body}</main>
 <footer><nav><a href="conditions.html{'' if fr else '#en'}">{"Conditions d'utilisation" if fr else 'Terms of Service'}</a><a href="confidentialite.html{'' if fr else '#en'}">{'Confidentialité' if fr else 'Privacy Policy'}</a><a href="{GH}/issues">Contact</a></nav><div lang="en">{LEGAL}</div></footer></body></html>
 '''
@@ -40,23 +42,66 @@ def page(file, lang, title, desc, body, other):
         file, html = 'en.html/index.html', html.replace('<head>', '<head><base href="../">', 1)
     open('docs/' + file, 'w', encoding='utf-8', newline='\n').write(html)
 
+FR, EN = '<a href="%s" lang="fr">Français</a>', '<a href="%s" lang="en">English</a>'
+GET = f'<a class="go" href="{DL}">Télécharger pour Windows 11</a><span class="note">Windows peut afficher un avertissement à l\'ouverture : l\'app n\'est pas signée.</span>'
+GET_EN = f'<a class="go" href="{DL}">Download for Windows 11</a><span class="note">The app is in French. Windows may show a warning when you open it, because it is not signed.</span>'
+SIZE = {'lol-trajet': (1424, 890), 'tft-plateau': (818, 862)}
+def shot(f, alt):
+    w, h = SIZE.get(f, (1480, 925))
+    return f'<img src="img/{f}.png" width="{w}" height="{h}" style="max-width:{w}px" loading="lazy" alt="{alt}">'
+
+
 page('index.html', 'fr', 'Nexlocke, le défi Nuzlocke pour LoL et TFT', 'Une app Windows gratuite pour jouer un Nuzlocke sur League of Legends et Teamfight Tactics.', f'''
-<div class="hero"><h1>Une défaite, et ton champion est perdu.</h1><p>Nexlocke transforme tes parties de League of Legends et de Teamfight Tactics en défi Nuzlocke. L'app suit ton équipe, tes pertes et ton trajet. C'est gratuit.</p><a class="go" href="{DL}">Télécharger pour Windows 11</a><span class="note">Windows peut afficher un avertissement à l'ouverture : l'app n'est pas signée.</span></div>
-<img src="img/equipe.png" width="1480" height="925" alt="L'équipe d'une run LoL dans Nexlocke, avec trois champions et leurs builds">
-<section><h2>Les règles</h2><div class="duo"><div class="lol"><h3>League of Legends</h3><ul><li>Tu commences avec une petite équipe tirée au hasard.</li><li>Un champion qui perd une partie est perdu pour toute la run. Une note S peut le sauver une seule fois, sauf en mode hardcore.</li><li>Tous les 25 kills, tu gagnes un champion parmi les ennemis que tu as tués. En classée, c'est tous les 100 LP.</li><li>Un champion laissé 10 parties sur le banc est perdu aussi.</li></ul></div>
-<div class="tft"><h3>Teamfight Tactics</h3><ul><li>Ton équipe est faite de compos.</li><li>Top 4, et la compo survit. Une 5e place est pardonnée une seule fois, sauf en mode hardcore.</li><li>De la 6e à la 8e place, elle est éliminée.</li><li>Chaque compo a un guide à lire avant ta partie.</li></ul></div></div>
-<img src="img/tft.png" width="1480" height="925" loading="lazy" alt="Les compos d'une run TFT dans Nexlocke, avec le guide de la compo choisie"></section>
-<section><h2>Quand tout le monde est tombé</h2><p>La run se termine sur un bilan : ton meilleur champion, tes chiffres et chaque partie. Tu peux en faire une image à envoyer à tes amis.</p><img src="img/fin.png" width="1480" height="925" loading="lazy" alt="Le bilan d'une run terminée avec 11 victoires"></section>
-<section><h2>Ce que l'app fait avec LoL</h2><p>Nexlocke lit le client LoL ouvert sur ton PC pour reconnaître tes parties, ton rang, tes skins et le champion que tu choisis. Elle ne fait que lire : elle ne joue pas, ne clique pas et ne change rien. Tes runs restent sur ton PC. Le détail est dans la page <a href="confidentialite.html">Confidentialité</a>.</p></section>''', '<a href="en.html" lang="en">English</a>')
+<div class="hero"><h1>Ici, une défaite coûte cher.</h1><p>Nexlocke transforme tes parties de League of Legends et de Teamfight Tactics en défi Nuzlocke. Ce que tu perds en route ne revient pas. L'app est gratuite, et chaque jeu a ses règles.</p>{GET}</div>
+<div class="doors"><a class="door l" href="lol.html">{shot('equipe', '')}<h2>League of Legends</h2><p>Ton équipe est faite de champions. Tu perds la partie, tu perds le champion.</p><b>Voir le défi LoL</b></a>
+<a class="door t" href="tft.html">{shot('tft', '')}<h2>Teamfight Tactics</h2><p>Ton équipe est faite de compos. Tu finis dans le top 4, ou la compo est éliminée.</p><b>Voir le défi TFT</b></a></div>
+<section><h2>Tes parties sont lues, jamais jouées</h2><p>Nexlocke lit le client LoL ouvert sur ton PC pour reconnaître tes parties. Elle ne joue pas, ne clique pas et ne change rien. Tes runs restent sur ton PC. Le détail est dans la page <a href="confidentialite.html">Confidentialité</a>.</p></section>''', EN % 'en.html')
 
 page('en.html', 'en', 'Nexlocke, a Nuzlocke challenge for LoL and TFT', 'A free Windows app to play a Nuzlocke challenge in League of Legends and Teamfight Tactics.', f'''
-<div class="hero"><h1>Lose a game, lose your champion.</h1><p>Nexlocke turns your League of Legends and Teamfight Tactics games into a Nuzlocke challenge. It keeps track of your team, your losses and your journey. It is free.</p><a class="go" href="{DL}">Download for Windows 11</a><span class="note">The app is in French. Windows may show a warning when you open it, because it is not signed.</span></div>
-<img src="img/equipe.png" width="1480" height="925" alt="A LoL run in Nexlocke, with three champions and their builds">
-<section><h2>The rules</h2><div class="duo"><div class="lol"><h3>League of Legends</h3><ul><li>You start with a small random team.</li><li>A champion that loses a game is gone for the whole run. An S grade can save it once, except in hardcore mode.</li><li>Every 25 kills, you win a champion among the enemies you killed. In ranked, it is every 100 LP.</li><li>A champion left unplayed for 10 games is lost too.</li></ul></div>
-<div class="tft"><h3>Teamfight Tactics</h3><ul><li>Your team is made of comps.</li><li>Finish top 4 and the comp survives. A 5th place is forgiven once, except in hardcore mode.</li><li>From 6th to 8th place, it is eliminated.</li><li>Each comp has a static guide to read before your game.</li></ul></div></div>
-<img src="img/tft.png" width="1480" height="925" loading="lazy" alt="A TFT run in Nexlocke, with the guide of the selected comp"></section>
-<section><h2>When everyone has fallen</h2><p>The run ends with a summary: your best champion, your numbers and every game. You can turn it into a picture to send to friends.</p><img src="img/fin.png" width="1480" height="925" loading="lazy" alt="Summary of a finished run with 11 wins"></section>
-<section><h2>How it works with League</h2><p>Nexlocke reads the League client running on your PC to recognise your games, rank, skins and the champion you pick. It only sends read requests: it never plays, clicks or changes anything, and it shows nothing about other players in champion select. It does not use the Riot Games API. Your runs stay on your PC. Details are in the <a href="confidentialite.html#en">Privacy Policy</a>.</p></section>''', '<a href="index.html" lang="fr">Français</a>')
+<div class="hero"><h1>Here, losing has a price.</h1><p>Nexlocke turns your League of Legends and Teamfight Tactics games into a Nuzlocke challenge. What you lose on the way does not come back. The app is free, and each game has its own rules.</p>{GET_EN}</div>
+<div class="doors"><a class="door l" href="lol-en.html">{shot('equipe', '')}<h2>League of Legends</h2><p>Your team is made of champions. Lose the game, lose the champion.</p><b>See the LoL challenge</b></a>
+<a class="door t" href="tft-en.html">{shot('tft', '')}<h2>Teamfight Tactics</h2><p>Your team is made of comps. Finish top 4, or the comp is eliminated.</p><b>See the TFT challenge</b></a></div>
+<section><h2>It reads your games, it never plays them</h2><p>Nexlocke reads the League client running on your PC to recognise your games. It only sends read requests: it never plays, clicks or changes anything, and it shows nothing about other players in champion select. It does not use the Riot Games API. Your runs stay on your PC. Details are in the <a href="confidentialite.html#en">Privacy Policy</a>.</p></section>''', FR % 'index.html')
+
+page('lol.html', 'fr', 'Nexlocke pour League of Legends', 'Le défi Nuzlocke sur League of Legends : une défaite, et ton champion est perdu.', f'''
+<div class="hero"><h1>Une défaite, et ton champion est perdu.</h1><p>Tu pars avec quelques champions tirés au hasard sur League of Legends. Garde-les en vie le plus longtemps possible. Quand il n'en reste aucun, la run est finie.</p>{GET}</div>
+{shot('equipe', "Une équipe de trois champions dans Nexlocke, avec leurs builds")}
+<section><h2>Les règles</h2><div class="duo"><div><h3>Perdre un champion</h3><ul><li>Un champion qui perd une partie est perdu pour toute la run.</li><li>Une note S peut le sauver, une seule fois.</li><li>Un champion de l'équipe qui passe 10 parties sans jouer est perdu aussi.</li></ul></div>
+<div><h3>En gagner un nouveau</h3><ul><li>En normale et en ARAM : tous les 25 kills, tu gagnes un des ennemis que tu viens de tuer.</li><li>En classée : tous les 100 LP gagnés, tu gagnes un champion au hasard.</li><li>L'équipe a 6 places. Les suivants attendent dans le PC, et tu peux les échanger.</li></ul></div></div>
+<div class="duo"><div><h3>À deux</h3><ul><li>En mode Soul Link, ton champion est lié à celui de ton duo. Si l'un tombe, l'autre aussi.</li></ul></div><div><h3>En hardcore</h3><ul><li>La note S ne sauve plus personne.</li><li>8 morts ou plus dans une partie, et le champion est perdu même si tu gagnes.</li></ul></div></div></section>
+<section><h2>Un build pour chaque champion</h2><p>Tu tombes sur un champion que tu ne joues jamais ? Sa fiche donne un build par rôle, les runes et les sorts conseillés par Riot, et ses compétences.</p>{shot('lol-build', "La fiche d'Ahri avec ses objets, ses runes et ses compétences")}</section>
+<section><h2>Un trajet qui avance avec toi</h2><p>Chaque champion gagné t'emmène une étape plus loin, de la campagne jusqu'aux sommets.</p>{shot('lol-trajet', "Le trajet d'une run, avec les champions gagnés en route")}</section>
+<section><h2>Quand tout le monde est tombé</h2><p>La run se termine sur un bilan : ton meilleur champion, tes chiffres et chaque partie. Tu peux en faire une image à envoyer à tes amis.</p>{shot('fin', "Le bilan d'une run terminée avec 11 victoires")}</section>
+<section><h2>Avec le client LoL ouvert</h2><p>L'app reconnaît tes parties, ton rang et tes skins. En sélection, elle te prévient si ton champion ne fait pas partie de ta run. Elle ne montre rien sur les autres joueurs et ne touche jamais au jeu. <a href="tft.html">Voir aussi le défi TFT</a>.</p></section>''', EN % 'lol-en.html', 'lol')
+
+page('lol-en.html', 'en', 'Nexlocke for League of Legends', 'A Nuzlocke challenge in League of Legends: lose a game, lose your champion.', f'''
+<div class="hero"><h1>Lose a game, lose your champion.</h1><p>You start with a few random champions in League of Legends. Keep them alive as long as you can. When none are left, the run is over.</p>{GET_EN}</div>
+{shot('equipe', "A team of three champions in Nexlocke, with their builds")}
+<section><h2>The rules</h2><div class="duo"><div><h3>Losing a champion</h3><ul><li>A champion that loses a game is gone for the whole run.</li><li>An S grade can save it, only once.</li><li>A champion on the team that goes 10 games without being played is lost too.</li></ul></div>
+<div><h3>Winning a new one</h3><ul><li>In normal games and ARAM: every 25 kills, you win one of the enemies you just killed.</li><li>In ranked: every 100 LP gained, you win a random champion.</li><li>The team has 6 slots. Extra champions wait in the box, and you can swap them in.</li></ul></div></div>
+<div class="duo"><div><h3>With a friend</h3><ul><li>In Soul Link mode, your champion is linked to your duo's. If one falls, so does the other.</li></ul></div><div><h3>Hardcore</h3><ul><li>An S grade no longer saves anyone.</li><li>With 8 deaths or more in a game, the champion is lost even if you win.</li></ul></div></div></section>
+<section><h2>A build for every champion</h2><p>Got a champion you never play? Its page gives a build for each role, the runes and spells recommended by Riot, and its abilities.</p>{shot('lol-build', "Ahri's page with her items, runes and abilities")}</section>
+<section><h2>A journey that moves with you</h2><p>Each champion you win takes you one step further, from the countryside to the summits.</p>{shot('lol-trajet', "The journey of a run, with the champions won on the way")}</section>
+<section><h2>When everyone has fallen</h2><p>The run ends with a summary: your best champion, your numbers and every game. You can turn it into a picture to send to friends.</p>{shot('fin', "Summary of a finished run with 11 wins")}</section>
+<section><h2>With the League client open</h2><p>The app recognises your games, rank and skins. In champion select, it warns you if your own pick is not part of your run. It shows nothing about other players and never acts on the game. <a href="tft-en.html">See the TFT challenge too</a>.</p></section>''', FR % 'lol.html', 'lol')
+
+page('tft.html', 'fr', 'Nexlocke pour Teamfight Tactics', 'Le défi Nuzlocke sur Teamfight Tactics : top 4, ou ta compo est éliminée.', f'''
+<div class="hero"><h1>Top 4, ou ta compo est éliminée.</h1><p>Tu tires des compos au hasard sur Teamfight Tactics et tu dois jouer avec, même les plus faibles. Quand il n'en reste aucune, la run est finie.</p>{GET}</div>
+{shot('tft', "Les compos d'une run TFT dans Nexlocke, avec le guide de la compo choisie")}
+<section><h2>Les règles</h2><div class="duo"><div><h3>Perdre une compo</h3><ul><li>De la 1re à la 4e place, elle survit.</li><li>Une 5e place est pardonnée, une seule fois.</li><li>De la 6e à la 8e place, elle est éliminée.</li><li>Une compo active qui passe 10 parties sans être jouée est éliminée aussi.</li></ul></div>
+<div><h3>En gagner une nouvelle</h3><ul><li>La 1re place donne 4 points, la 2e 3, la 3e 2 et la 4e 1.</li><li>Tous les 5 points, tu gagnes une nouvelle compo.</li><li>En classée et en Double Up classé, c'est tous les 100 LP gagnés.</li><li>En hardcore, il faut finir dans le top 3, et rien n'est pardonné.</li></ul></div></div></section>
+<section><h2>Un guide pour chaque compo</h2><p>Avant ta partie, tu peux lire comment la jouer : le rythme, le plateau à chaque niveau et l'ordre des objets. Le guide est fixe. Il ne suit pas ta partie et ne te dicte rien en direct.</p>{shot('tft-plateau', "Le plateau conseillé d'une compo et l'ordre de ses objets")}</section>
+<section><h2>Toute la méta, classée</h2><p>Les compos sont rangées de S à D. Tu peux chercher un champion ou une synergie, et voir ce qui est déjà dans ta run. Les statistiques viennent d'OP.GG et les placements des guides TFT Academy.</p>{shot('tft-meta', "La liste des compos du set, rangées par niveau")}</section>
+<section><h2>Avec le client ouvert</h2><p>Après la partie, l'app lit ta place et ton plateau final pour reconnaître la compo jouée. Elle ne regarde jamais le plateau des autres joueurs. <a href="lol.html">Voir aussi le défi LoL</a>.</p></section>''', EN % 'tft-en.html', 'tft')
+
+page('tft-en.html', 'en', 'Nexlocke for Teamfight Tactics', 'A Nuzlocke challenge in Teamfight Tactics: finish top 4 or your comp is eliminated.', f'''
+<div class="hero"><h1>Top 4, or your comp is eliminated.</h1><p>You draw random comps in Teamfight Tactics and have to play them, even the weakest. When none are left, the run is over.</p>{GET_EN}</div>
+{shot('tft', "The comps of a TFT run in Nexlocke, with the guide of the selected comp")}
+<section><h2>The rules</h2><div class="duo"><div><h3>Losing a comp</h3><ul><li>From 1st to 4th place, it survives.</li><li>A 5th place is forgiven, only once.</li><li>From 6th to 8th place, it is eliminated.</li><li>An active comp that goes 10 games without being played is eliminated too.</li></ul></div>
+<div><h3>Winning a new one</h3><ul><li>1st place gives 4 points, 2nd gives 3, 3rd gives 2 and 4th gives 1.</li><li>Every 5 points, you win a new comp.</li><li>In ranked and ranked Double Up, it is every 100 LP gained.</li><li>In hardcore, you must finish top 3, and nothing is forgiven.</li></ul></div></div></section>
+<section><h2>A guide for every comp</h2><p>Before your game, you can read how to play it: the pace, the board at each level and the item order. The guide is static. It does not follow your game and gives no live advice.</p>{shot('tft-plateau', "The suggested board of a comp and its item order")}</section>
+<section><h2>The whole meta, ranked</h2><p>Comps are sorted from S to D. You can search for a champion or a trait, and see what is already in your run. Statistics come from OP.GG and board positions from TFT Academy guides.</p>{shot('tft-meta', "The list of comps of the set, sorted by tier")}</section>
+<section><h2>With the client open</h2><p>After the game, the app reads your own placement and final board to recognise the comp you played. It never looks at other players' boards. <a href="lol-en.html">See the LoL challenge too</a>.</p></section>''', FR % 'tft.html', 'tft')
 
 page('conditions.html', 'fr', "Conditions d'utilisation de Nexlocke", "Conditions d'utilisation de Nexlocke", f'''<div class="doc">
 <h1>Conditions d'utilisation</h1><p>Version du 15 décembre 2026.</p>

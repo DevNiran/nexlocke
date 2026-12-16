@@ -12,8 +12,10 @@ header a:not(.brand){color:var(--soft);text-decoration:none}header a:not(.brand)
 .note{display:block;margin-top:12px;font-size:15px;color:var(--soft)}
 img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:10px;box-shadow:0 26px 70px #0009}
 section{margin:84px 0}h2{font-size:clamp(32px,4.4vw,48px);margin:0 0 18px}section>p{max-width:66ch;color:var(--soft)}
-.duo{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-bottom:34px}.duo h3{font-size:30px;margin:0 0 8px}.duo .lol h3{color:var(--red)}.duo .tft h3{color:var(--blue)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-bottom:34px}.duo h3{font-size:28px;margin:0 0 8px;color:var(--red)}.tft .duo h3{color:var(--blue)}
 ul{padding-left:20px;margin:0}li{margin:7px 0}li::marker{color:var(--gold)}
 footer{border-top:1px solid var(--line);margin-top:90px;padding-top:24px;padding-bottom:44px;color:var(--soft);font-size:14px}footer nav{display:flex;flex-wrap:wrap;gap:8px 24px;margin-bottom:14px}
+.tft{background:radial-gradient(1000px 620px at 88% -6%,#1d3f86,transparent 70%),#090e22;--line:#2a3868;--soft:#aab4d8;--gold:#ffcf4a}.tft .go{background:var(--blue);color:#04202e}.tft .go:hover{background:#9be6ff}
+.doors{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin:34px 0}.door{display:block;color:var(--text);text-decoration:none;border-radius:12px}.door h2{margin:22px 0 8px}.door p{margin:0 0 12px;color:var(--soft)}.door.l h2,.door.l b{color:var(--red)}.door.t h2,.door.t b{color:var(--blue)}.door b{font-family:var(--cond);font-size:22px}.door:hover b{text-decoration:underline}.door:hover img{border-color:var(--soft)}.door.t{background:none}
 .doc{max-width:760px}.doc h1{font-size:52px;margin:44px 0 6px}.doc h2{font-size:27px;margin:34px 0 6px}.doc hr{border:0;border-top:1px solid var(--line);margin:60px 0}
-@media(max-width:760px){.duo{grid-template-columns:1fr}section{margin:60px 0}.hero{padding-top:26px}}
+@media(max-width:760px){.duo,.doors{grid-template-columns:1fr}section{margin:60px 0}.hero{padding-top:26px}}
