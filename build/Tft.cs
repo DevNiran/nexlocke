@@ -59,6 +59,16 @@ class Tft {
     }
   }
 
+  // TFT écrit aussi ce fichier à chaque coupure réseau, avec le classement du moment.
+  // La place est définitive quand le joueur n'a plus de vie, ou quand il ne reste que lui (ou son équipe en Double Up).
+  static bool Over(object me, IEnumerable people) {
+    if (Life(me) <= 0) return true;
+    int team = Convert.ToInt32(Lcu.Val(me, "partnerGroupId"));
+    foreach (object p in people) if (p != me && Life(p) > 0 && (team == 0 || Convert.ToInt32(Lcu.Val(p, "partnerGroupId")) != team)) return false;
+    return true;
+  }
+  static double Life(object p) { return Convert.ToDouble(Lcu.Val(p, "health")); }
+
   void Last() {
     string file = Path.Combine(logs, "TFTEoGStats.json");
     if (me == null || !File.Exists(file)) return;
@@ -72,7 +82,7 @@ class Tft {
       if (!me.Equals(Lcu.Val(p, "PUUID"))) continue;
       Account["name"] = Lcu.Val(p, "riotIdGameName"); Account["tag"] = Lcu.Val(p, "riotIdTagLine"); Account["icon"] = Lcu.Val(p, "summonerIconID");
       int place = Convert.ToInt32(Lcu.Val(p, "ffaStanding"));
-      if (place < 1 || place > 8) break;
+      if (place < 1 || place > 8 || !Over(p, people)) break;
       List<object> units = new List<object>(); IEnumerable board = Lcu.Val(p, "boardPieces") as IEnumerable;
       if (board != null) foreach (object u in board) units.Add(new object[] { Lcu.Val(u, "championName"), Lcu.Val(u, "starLevel") });
       int set; int.TryParse(Regex.Match(Convert.ToString(Lcu.Val(block, "setCoreName")), "\\d+$").Value, out set);
