@@ -1,5 +1,5 @@
 # Dessine le logo (icône Windows, icône de page) à toutes les tailles.
-param([string]$Preview='')
+param([string]$Preview='',[switch]$Ipad)
 Add-Type -AssemblyName System.Drawing
 function Pts($s,$k){ $l=@(); foreach($p in $s.Split(' ')){ $a=$p.Split(','); $l+=New-Object Drawing.PointF ([single]([double]$a[0]*$k)),([single]([double]$a[1]*$k)) }; ,[Drawing.PointF[]]$l }
 $red=[Drawing.Color]::FromArgb(255,92,108); $blue=[Drawing.Color]::FromArgb(77,201,255); $ink=[Drawing.Color]::FromArgb(17,18,28); $white=[Drawing.Color]::FromArgb(248,246,240)
@@ -18,6 +18,9 @@ function Logo([int]$n){
 function Png($b){ $m=New-Object IO.MemoryStream; $b.Save($m,[Drawing.Imaging.ImageFormat]::Png); ,$m.ToArray() }
 if($Preview){ $s=New-Object Drawing.Bitmap 620,290; $g=[Drawing.Graphics]::FromImage($s); $g.Clear([Drawing.Color]::FromArgb(32,32,36)); $g.FillRectangle([Drawing.Brushes]::White,420,0,200,290)
   $g.DrawImage((Logo 256),10,15); $y=15; foreach($n in 96,48,32,24,16){ $g.DrawImage((Logo $n),290,$y,$n,$n); $g.DrawImage((Logo $n),450,$y,$n,$n); $y+=$n+12 }; $s.Save($Preview); exit }
+# Icônes de la version iPad : fond plein, car iPadOS remplit la transparence en noir et arrondit lui-même les coins.
+if($Ipad){ New-Item -ItemType Directory -Force docs\ipad | Out-Null
+  foreach($n in 180,192,512){ $s=New-Object Drawing.Bitmap $n,$n,([Drawing.Imaging.PixelFormat]::Format24bppRgb); $g=[Drawing.Graphics]::FromImage($s); $g.Clear([Drawing.Color]::FromArgb(28,29,48)); $m=[int]($n*.74); $o=[int](($n-$m)/2); $g.DrawImage((Logo $m),$o,$o,$m,$m); $g.Dispose(); $s.Save((Join-Path $PWD "docs\ipad\icone-$n.png"),[Drawing.Imaging.ImageFormat]::Png) }; exit }
 $sizes=16,20,24,32,40,48,64,128,256; $data=@(); foreach($n in $sizes){ $data+=,(Png (Logo $n)) }
 $f=[IO.File]::Create((Join-Path $PWD 'build\app.ico')); $w=New-Object IO.BinaryWriter $f
 $w.Write([uint16]0); $w.Write([uint16]1); $w.Write([uint16]$sizes.Count); $o=6+16*$sizes.Count

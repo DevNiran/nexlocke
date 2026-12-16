@@ -530,7 +530,7 @@ nav .brand .logo{width:34px;height:34px;flex:none}
 @keyframes rise{from{transform:translateY(26px);opacity:0}}
 }
 #splash.still *{animation:none!important}
-</style>
+@@IPADCSS@@</style>
 </head>
 <body>
 <div id="splash" role="img" aria-label="Nexlocke"><svg class="logo" viewBox="0 0 256 256" aria-hidden="true"><path class="lh" d="M178.5 40.5 229 69.5V186.5L128 244.5 27 186.5V69.5L128 11.5Z" pathLength="1"/><path class="lr" d="M56 77 98 131V186H56Z"/><path class="lb" d="M200 179 158 125V74H200Z"/><path class="lw" d="M52 56 104 74 204 200 152 182Z"/></svg><span class="c" aria-hidden="true"><i style="--i:0">N</i><i style="--i:1">E</i><i style="--i:2">X</i><i style="--i:3">L</i><i style="--i:4">O</i><i style="--i:5">C</i><i style="--i:6">K</i><i style="--i:7">E</i></span><span class="cut" aria-hidden="true"></span><p id="splashT"></p></div>
@@ -563,6 +563,8 @@ const $=id=>document.getElementById(id), KEY='nuzlocke-lol', DD='https://ddragon
 const TIERS=[['Fer','#9a8d88'],['Bronze','#c98263'],['Argent','#b9c6d4'],['Or','#f0bd5a'],['Platine','#5cc3d8'],['Émeraude','#3fd08a'],['Diamant','#8fa8ff'],['Master','#cf7bf2'],['Grandmaster','#f25c6b'],['Challenger','#ffe39a']];
 // Builds par champion et par rôle : runes recommandées par Riot, objets composés pour l'app.
 const DATA=@@DATA@@;
+// Vrai seulement dans la version iPad (docs/ipad) : TFT seul, sans client ni fenêtre Windows. Son code est dans build/ipad.
+const IPAD=@@IPAD@@;
 const TFT=@@TFT@@, COMP=Object.fromEntries(TFT.comps.map(x=>[x.id,x]));
 let app='lol', home=false;
 const tft=()=>app==='tft', SK=()=>tft()?'nuzlocke-tft':KEY, goal=()=>tft()?5:KILLS;
@@ -598,7 +600,7 @@ function draw(){const p=pool();if(p.length<size())return null;const ids=[];for(l
 // Complète les sauvegardes de la première version.
 function upgrade(s){let n=0;if(!s.neglect){s.neglect=true;for(const e of s.team)e.idle=0}for(const e of s.team){e.wins??=0;e.nick??='';e.idle??=0;e.role??=e.c.map(x=>rolesOf(x)[0]?.r||'');delete e.build;delete e.rune;e.skin??=e.c.map(()=>0);if(!e.dead&&e.pc===undefined)e.pc=n++>=MAX}s.run??=1;s.since??=Date.now();s.seen??=[];s.streak??=0;s.kills??=0;s.queue??='normal';s.path??=[];s.cp??=0;s.lp??=null;s.kda??=[0,0,0,0];s.over=s.team.some(e=>!e.dead)?null:'lose';return s}
 const log=t=>{S.log.unshift(t);S.msg=t};
-const save=()=>{store.set(SK(),{S,past});if(lol)pickAlert()};
+const save=()=>{store.set(SK(),{S,past});if(IPAD)keepComps();if(lol)pickAlert()};
 function act(fn){$("toasts").replaceChildren();past.push(JSON.stringify(S));past=past.slice(-30);S.team.forEach(e=>e.fresh=false);S.auto=null;fn();sel=null;save();render()}
 function toast(title,text,bad){const t=el('div',{className:'toast'+(bad?' bad':'')},c(title),text);$('toasts').append(t);setTimeout(()=>t.remove(),5000)}
 
@@ -965,7 +967,7 @@ function readLol(){clearTimeout(lolTimer);const s=el('script',{src:`lol.js?${Dat
 function progress(){
   if(tft()&&!ranked())return {n:S.kills,max:goal(),text:`${S.kills} / ${goal()} points`,left:`Encore ${goal()-S.kills} point${goal()-S.kills>1?'s':''}`};
   if(!ranked()){const n=Math.min(S.kills,KILLS);return {n,max:KILLS,text:S.kills<KILLS?`${n} / ${KILLS} kills`:'Tirage à la prochaine partie',left:S.kills<KILLS?`Encore ${KILLS-n} kill${KILLS-n>1?'s':''}`:'Tirage à la prochaine partie'}}
-  if(S.lp===null)return {n:0,max:LP,text:'Compteur lancé dès que tu seras classé',left:'En attente de ton classement'};
+  if(S.lp===null)return IPAD?{n:0,max:LP,text:`0 / ${LP} LP`,left:`Encore ${LP} LP`}:{n:0,max:LP,text:'Compteur lancé dès que tu seras classé',left:'En attente de ton classement'};
   const n=S.lp-S.lp0-S.cp*LP;return {n:Math.max(n,0),max:LP,text:`${signed(n).replace('+','')} / ${LP} LP`,left:`Encore ${LP-n} LP`}}
 function hunted(){const g=progress(),segs=el('span',{className:'segs'});segs.setAttribute('aria-hidden','true');const N=tft()&&!ranked()?g.max:25;for(let i=0;i<N;i++)segs.append(el('i',{className:(i+1)/N<=g.n/g.max?'on':''}));
   return el('div',{className:'hunt'},el('span',{className:'c',textContent:tft()?'Prochaine compo':'Prochain champion'}),segs,el('span',{className:'c',textContent:g.text}))}
@@ -1202,7 +1204,7 @@ function unitSheet(k,x){
         ...(missing?[el('p',{className:'soft',textContent:'Le total ne compte pas les stats affichées sans chiffre ni celles des emblèmes : elles ne sont pas confirmées pour ce set.'})]:[]),
         ...(mine?[]:[el('div',{className:'row'},btn('Revenir au build de départ',()=>go(base)))])),
       ...(all.length>1?[el('section',{},el('h2',{textContent:'Ses autres builds'}),el('div',{className:'sets'},...all.filter(b=>!same(b.i,cur)).map(b=>el('button',{type:'button',className:'alt',onclick:()=>go(b.i)},...b.i.map(ico),el('span',{},el('b',{textContent:b.i.map(q=>TFT.it[q][0]).join(', ')}),el('span',{className:'soft',textContent:b.by.length>2?`${b.by.length} compos, dont ${b.by[0].n}`:and(b.by.map(y=>y.n))}))))))]:[]),
-      el('section',{},el('h2',{textContent:"S'il te manque un objet"}),el('p',{className:'soft',textContent:'Clique sur un remplaçant pour voir le build avec lui.'}),el('div',{className:'lack'},...cur.map((q,i)=>{const l=spare(q).filter(z=>!cur.includes(z)).slice(0,3);return el('div',{},el('div',{className:'no'},ico(q),el('span',{},'Sans ',el('b',{textContent:TFT.it[q][0]}))),...(l.length?l.map(z=>pickB(z,()=>go(cur.with(i,z)))):[el('p',{className:'soft',textContent:/mblem/i.test(q)?"L'emblème sert à activer une synergie : sans lui, prends un objet de la liste ci-dessous.":/Thiefs/.test(q)?'Cet objet prend les 3 places. Sans lui, garde tes objets pour un autre porteur.':'Pas de remplaçant proche.'})]))}))),
+      el('section',{},el('h2',{textContent:"S'il te manque un objet"}),el('p',{className:'soft',textContent:`${IPAD?'Touche':'Clique sur'} un remplaçant pour voir le build avec lui.`}),el('div',{className:'lack'},...cur.map((q,i)=>{const l=spare(q).filter(z=>!cur.includes(z)).slice(0,3);return el('div',{},el('div',{className:'no'},ico(q),el('span',{},'Sans ',el('b',{textContent:TFT.it[q][0]}))),...(l.length?l.map(z=>pickB(z,()=>go(cur.with(i,z)))):[el('p',{className:'soft',textContent:/mblem/i.test(q)?"L'emblème sert à activer une synergie : sans lui, prends un objet de la liste ci-dessous.":/Thiefs/.test(q)?'Cet objet prend les 3 places. Sans lui, garde tes objets pour un autre porteur.':'Pas de remplaçant proche.'})]))}))),
       ...(pool.length<3?[]:[el('section',{},el('h2',{textContent:'Selon les composants que tu as'}),el('p',{className:'soft',textContent:`Les objets qui vont à ${nm(k)} pour chaque composant, du plus courant au moins courant.`}),
         el('div',{className:'parts'},...Object.entries(TFT.cp).map(([z,[t,im]])=>{const l=pool.filter(q=>TFT.it[q][3].includes(z)).slice(0,3);return l.length?el('div',{},el('div',{className:'no'},el('img',{src:RI('item',im),alt:'',loading:'lazy'}),el('b',{textContent:t})),el('ul',{},...l.map(q=>{const o=TFT.it[q][3].find((w,i,a)=>a.indexOf(z)!==i);return el('li',{},ico(q),el('span',{},TFT.it[q][0],el('span',{className:'soft',textContent:`avec ${TFT.cp[o][0]}`})))}))):''})))]),
       stats())};
@@ -1235,8 +1237,9 @@ function placed(place,hits={},game){
     if(!alive().length){S.over='lose';S.end=Date.now();t+=' Plus aucune compo, la run est finie.'}
     log(t);
   });
+  if(IPAD)scrollTo(0,0);
 }
-function choosePlace(p,g){if(!ranked()||lol?.open&&mine())return placed(p,{},g);
+function choosePlace(p,g){if(IPAD&&ranked())return askLp(p);if(!ranked()||lol?.open&&mine())return placed(p,{},g);
   const F=$('editF'),n=el('input',{type:'number',min:-150,max:150,value:p<=4?[40,30,20,10][p-1]:-10*(p-3),required:true});
   F.replaceChildren(el('h2',{id:'editT',textContent:nth(p)}),el('label',{},'LP gagnés (ou perdus, avec un moins)',n),el('div',{className:'row'},el('button',{className:'go',textContent:'Valider'}),btn('Fermer',()=>$('edit').close())));
   F.onsubmit=ev=>{ev.preventDefault();$('edit').close();placed(p,{lp:+n.value},g)};$('edit').showModal()}
@@ -1269,7 +1272,7 @@ function lolKey(k){lolMap??=Object.fromEntries(Object.entries(champs).map(([id,x
 function compRow(e,on){const x=COMP[e.c[0]],warn=!e.dead&&!e.pc&&S.neglect&&e.idle>=6;
   const b=el(e.dead?'div':'button',{className:'comp'+(on?' on':'')+(warn?' warn':'')+(e.fresh?' new':'')+(e.dead?' out':'')},hex(x.u[0][0]),el('span',{className:'ct'},c(label(e)),el('span',{className:'soft',textContent:e.dead?`${e.cause}, niveau ${lvl(e)}`:[style(x),`niv. ${lvl(e)}`,...(e.saved?['sursis utilisé']:[]),...(S.neglect&&!e.pc&&e.idle?[`${e.idle} / ${IDLE} sans jouer`]:[])].join(', ')})),tierTag(x.t));
   b.style.setProperty('--art',compArt(x.u[0][0]));
-  if(!e.dead){b.dataset.id=e.id;b.setAttribute('aria-pressed',on);b.onclick=()=>{sel=e.id;S.team.forEach(x=>x.fresh=false);render();document.querySelector(`[data-id="${e.id}"]`)?.focus({preventScroll:true})}}
+  if(!e.dead){b.dataset.id=e.id;b.setAttribute('aria-pressed',on);b.onclick=()=>{sel=e.id;S.team.forEach(x=>x.fresh=false);render();document.querySelector(`[data-id="${e.id}"]`)?.focus({preventScroll:true});if(IPAD)document.querySelector('.result')?.scrollIntoView({block:'nearest'})}}
   return b}
 function bench(list,none){
   if(!list.length)return el('p',{className:'soft',textContent:none});
@@ -1306,7 +1309,7 @@ function setupT(){
   F.append(el('h1',{textContent:'Nouvelle run TFT'}),el('p',{textContent:'Tu tires des compos de la méta du moment et tu dois jouer avec. Top 4, la compo survit. Sinon, elle est éliminée. Plus de compo, la run est finie.'}),el('p',{className:'soft',textContent:`Toutes les compos peuvent tomber, même les plus faibles. Une compo active est éliminée après ${IDLE} parties sans être jouée.`}),el('label',{},'Parties',q),rule,
     el('label',{},'Compos de départ',el('input',{name:'start',type:'number',min:1,max:6,value:3,required:true})),
     check('hard',false,'Hardcore','Pas de sursis, et il faut finir dans le top 3.'),
-    el('div',{className:'row'},el('button',{className:'go',textContent:'Lancer la run'}),btn('Importer une sauvegarde',()=>$('file').click())));
+    el('div',{className:'row'},el('button',{className:'go',textContent:'Lancer la run'}),btn('Importer une sauvegarde',()=>$('file').click())),...(IPAD?[el('p',{className:'soft',textContent:APART})]:[]));
   F.onsubmit=ev=>{ev.preventDefault();const x=F.elements;
     S={v:1,game:'tft',set:TFT.set,since:Date.now(),seen:[],queue:x.queue.value,path:[],cp:0,lp:null,lp0:null,best:null,run:(store.get(SK()+'-run')||0)+1,mode:'solo',names:['',''],neglect:true,hard:x.hard.checked,seed:Math.floor(Math.random()*2**31),next:1,team:[],wins:0,losses:0,streak:0,kills:0,kda:[0,0,0,0],over:null,log:[],msg:''};
     past=[];sel=null;view='team';for(let i=0;i<+x.start.value;i++)draw();log(`Départ avec ${S.team.map(species).join(', ')}.`);link();settle();save();render();scrollTo(0,0)};
@@ -1314,16 +1317,17 @@ function setupT(){
   return el('div',{className:'openT'},F,wall)}
 
 function profileT(){const out=[],live=lol?.open&&lol.account;
-  if(P)out.push(el('section',{className:'panel who'},el('img',{className:'ava',alt:'',src:`${DD}/cdn/${ver}/img/profileicon/${+P.account.icon}.png`}),el('div',{className:'id'},el('h1',{},P.account.name,el('span',{className:'soft',textContent:`#${P.account.tag}`})),el('p',{className:'soft',textContent:live?'Compte relié en ce moment.':'Client fermé.'})),ranks()));
+  if(IPAD)out.push(el('div',{className:'top'},el('h1',{textContent:'Bilan'})),...(S?[]:[el('p',{className:'soft',textContent:'Lance une run : ses statistiques apparaîtront ici.'})]));
+  else if(P)out.push(el('section',{className:'panel who'},el('img',{className:'ava',alt:'',src:`${DD}/cdn/${ver}/img/profileicon/${+P.account.icon}.png`}),el('div',{className:'id'},el('h1',{},P.account.name,el('span',{className:'soft',textContent:`#${P.account.tag}`})),el('p',{className:'soft',textContent:live?'Compte relié en ce moment.':'Client fermé.'})),ranks()));
   else out.push(panel('Aucun compte relié',el('p',{className:'soft',textContent:'Ouvre le client LoL et connecte-toi : ton compte apparaîtra ici.'})));
   if(S){const p=S.path.map(g=>g.p),best=S.team.filter(e=>e.wins).sort((a,b)=>b.wins-a.wins)[0];
     out.push(panel(`Run #${S.run}${S.over?' (terminée)':''}`,facts([['Parties',p.length],['Place moyenne',p.length?num(p.reduce((a,b)=>a+b)/p.length):'Aucune'],['Taux de top 4',pct(p.filter(x=>x<5).length,p.filter(x=>x>4).length)],['Premières places',p.filter(x=>x===1).length],['Compos en vie',alive().length],['Éliminées',dead().length],['Meilleure compo',best?`${label(best)}, niv. ${lvl(best)}`:'Aucune']])))}
-  if(P){const gs=P.tgames||[];out.push(panel('Dernières parties TFT',gs.length?el('ul',{className:'list tl'},...gs.slice(0,12).map(g=>{const b=g.set===TFT.set&&look(g)[0];return el('li',{className:g.place<5?'w':'l'},c(g.place,'pl'),el('span',{},c(g.set!==TFT.set?`Set ${g.set}`:b.v>=.45?name(b.id):'Compo libre'),el('span',{className:'soft',textContent:`${TQ[g.queue]||'Autre mode'}, ${g.level?`niveau ${g.level}, `:''}${new Date(g.at).toLocaleDateString('fr-FR')}`})),el('span',{className:'end faces3'},...(g.set===TFT.set?g.units.filter(u=>TFT.ch[u[0]]).slice(0,9).map(u=>hex(u[0],'xs')):[])))})):el('p',{className:'soft',textContent:'Aucune partie TFT lue pour le moment.'})))}
+  if(!IPAD&&P){const gs=P.tgames||[];out.push(panel('Dernières parties TFT',gs.length?el('ul',{className:'list tl'},...gs.slice(0,12).map(g=>{const b=g.set===TFT.set&&look(g)[0];return el('li',{className:g.place<5?'w':'l'},c(g.place,'pl'),el('span',{},c(g.set!==TFT.set?`Set ${g.set}`:b.v>=.45?name(b.id):'Compo libre'),el('span',{className:'soft',textContent:`${TQ[g.queue]||'Autre mode'}, ${g.level?`niveau ${g.level}, `:''}${new Date(g.at).toLocaleDateString('fr-FR')}`})),el('span',{className:'end faces3'},...(g.set===TFT.set?g.units.filter(u=>TFT.ch[u[0]]).slice(0,9).map(u=>hex(u[0],'xs')):[])))})):el('p',{className:'soft',textContent:'Aucune partie TFT lue pour le moment.'})))}
   return out}
 
 function renderT(){
   const G=$('game');$('setup').hidden=true;G.hidden=false;$('tools').hidden=!S;$('tabs').hidden=false;
-  tabBar(S?[['team','Compos'],['pc',`Réserve (${box().length})`],['dead',`Éliminées (${dead().length})`],['path','Trajet'],['log','Journal'],['stats','Méta'],['runs','Runs'],['profile','Profil']]:[['team','Nouvelle run'],['stats','Méta'],['runs','Runs'],['profile','Profil']]);
+  tabBar(S?[['team','Compos'],['pc',`Réserve (${box().length})`],['dead',`Éliminées (${dead().length})`],['path','Trajet'],['log','Journal'],['stats','Méta'],['runs','Runs'],['profile',IPAD?'Bilan':'Profil']]:[['team','Nouvelle run'],['stats','Méta'],['runs','Runs'],['profile',IPAD?'Bilan':'Profil']]);
   if(S)$('undo').disabled=!past.length;
   if(view==='profile')return G.replaceChildren(...profileT());
   if(view==='stats')return G.replaceChildren(...metaList());
@@ -1332,7 +1336,7 @@ function renderT(){
   if(view==='team'&&S.over)return G.replaceChildren(...endView());
   const head=(title,pill)=>el('div',{className:'top'},el('h1',{textContent:title}),c(pill,'pill'),el('div',{className:'facts'},...[['Run',`#${S.run}`],...(ranked()?[['File',S.queue==='rtft'?'Classée':'Double Up']]:[]),['Top 4',S.path.filter(g=>g.p<5).length],['Ratées',S.path.filter(g=>g.p>4).length],...(S.hard?[['Mode','Hardcore']]:[])].map(([k,v])=>el('span',{},k,c(v)))));
   const msg=S.msg?[el('p',{className:'say-t',textContent:S.msg})]:[];if(msg[0])msg[0].setAttribute('role','status');
-  if(view==='team')G.replaceChildren(head('Tes compos',`${squad().length} / ${MAX} places`),hunted(),...foundT(),...(S.auto?added():msg),bench(squad(),'Tu n\'as plus de compo active : prends-en une dans la réserve.'));
+  if(view==='team')G.replaceChildren(head('Tes compos',`${squad().length} / ${MAX} places`),hunted(),...foundT(),...(IPAD?lastMove():S.auto?added():msg),bench(squad(),'Tu n\'as plus de compo active : prends-en une dans la réserve.'));
   else if(view==='pc')G.replaceChildren(head('Réserve',`${box().length} en attente`),bench(box(),'Vide. Les compos arrivent ici quand tes 6 places sont prises.'));
   else if(view==='path')G.replaceChildren(head('Trajet',LANDS[Math.min(S.path.filter(g=>g.got).length,9)]),hunted(),trip());
   else if(view==='dead')G.replaceChildren(head('Éliminées',`${dead().length}`),dead().length?el('div',{className:'metas'},...dead().reverse().map(e=>compRow(e))):el('p',{className:'soft',textContent:'Aucune pour le moment.'}));
@@ -1346,7 +1350,7 @@ function recap(){
   const T=tft(),n=S.path.length,joined=e=>S.path.findIndex(g=>(g.got||[]).some(x=>x.join()===e.c.join()))+1;
   const team=S.team.map(e=>{let d=e.died;if(e.dead&&!d){const i=S.path.findIndex(g=>g.dead&&g.c.join()===e.c.join());d=i<0?null:i+1}
     return {c:e.c,n:species(e),nick:e.nick||'',skin:e.skin||[0],k:T?COMP[e.c[0]]?.u[0][0]:null,wins:e.wins,dead:e.dead,cause:e.cause||'',held:e.dead&&!d?null:Math.max(0,(e.dead?d:n)-joined(e))}});
-  return {v:2,run:S.run,w:S.wins,l:S.losses,dead:dead().length,hard:S.hard,duo:S.mode==='duo',queue:S.queue,set:S.set,from:S.since,to:S.over&&S.end||Date.now(),over:!!S.over,
+  return {v:2,run:S.run,w:S.wins,l:S.losses,dead:dead().length,hard:S.hard,duo:S.mode==='duo',queue:S.queue,set:S.set,from:S.start||S.since,to:S.over&&S.end||Date.now(),over:!!S.over,
     cp:S.cp,lp:S.lp===null?null:S.lp-S.lp0,kda:S.kda,path:S.path.map(g=>({c:g.c,w:!!g.w,k:g.k,p:g.p,d:!!g.dead,g:(g.got||[]).length})),team};
 }
 // Le héros de la run : le plus de victoires, puis celui qui a tenu le plus longtemps.
@@ -1360,6 +1364,7 @@ function numsOf(r){const n=r.path.length,[k,d,a,m]=r.kda||[0,0,0,0];
   return tft()?[['Parties',n],['Top 4',r.w],['Premières places',r.path.filter(g=>g.p===1).length],['Place moyenne',n?(r.path.reduce((s,g)=>s+g.p,0)/n).toLocaleString('fr-FR',{maximumFractionDigits:1}):'Aucune'],['Compos gagnées en route',r.path.reduce((s,g)=>s+g.g,0)],...(r.lp!==null?[['LP gagnés',signed(r.lp)]]:[])]
     :[['Parties',n],['Victoires',r.w],['Défaites',r.l],['Kills',r.path.reduce((s,g)=>s+(g.k||0),0)],...(m?[['KDA des parties détectées',((k+a)/Math.max(d,1)).toFixed(2).replace('.',',')]]:[]),['Champions gagnés en route',r.path.reduce((s,g)=>s+g.g,0)],...(r.lp!==null?[['LP gagnés',signed(r.lp)]]:[])]}
 const beads=r=>el('ol',{className:'beads'},...r.path.map((g,i)=>{const t=`Partie ${i+1} : ${g.p?nth(g.p):g.w?'victoire':'défaite'} avec ${g.c.map(name).join(' + ')}${g.k?`, ${many(g.k,'kill')}`:''}${g.g?`. ${tft()?'Nouvelle compo':'Nouveau champion'} !`:''}`;
+  if(IPAD)return beadBtn(g,t);
   const b=el('li',{className:(g.w?'w':'l')+(g.g?' got':''),title:t,textContent:g.p||(g.w?'V':'D')});b.setAttribute('aria-label',t);b.style.setProperty('--i',i);return b}));
 function runBody(r){
   const b=bestOf(r),F=tft(),top=el('header',{className:'endtop'});if(b)top.style.setProperty('--hero',`url("${bigIn(b)}")`);
@@ -1370,7 +1375,7 @@ function runBody(r){
     el('h3',{textContent:`Trajet : ${landIn(r)}`}),r.path.length?beads(r):el('p',{className:'soft',textContent:'Aucune partie jouée.'}),
     el('h3',{textContent:F?'Les compos':"L'équipe"}),el('ul',{className:'fallen'},...list.map(e=>el('li',{className:e.dead&&!r.over?'out':''},faceIn(e),el('span',{},c(nameIn(e)),el('span',{className:'soft',textContent:`${wonT(e.wins)}${e.held===null?'':`, ${many(e.held,'partie')}`}`}),el('span',{className:'soft',textContent:e.dead?e.cause||(F?'Éliminée':'Mort'):'En vie'})))))];
 }
-function endView(){const r=recap();return [...added(),el('section',{className:'panel endrun'},...runBody(r),el('div',{className:'row'},btn('Nouvelle run',reset,'go'),btn("Voir l'image à partager",()=>shareView(r)),btn('Toutes mes runs',()=>{view='runs';render();scrollTo(0,0)})))]}
+function endView(){const r=recap();return [...(IPAD?lastMove():added()),el('section',{className:'panel endrun'},...runBody(r),el('div',{className:'row'},btn('Nouvelle run',reset,'go'),btn("Voir l'image à partager",()=>shareView(r)),btn('Toutes mes runs',()=>{view='runs';render();scrollTo(0,0)})))]}
 function runSheet(r){const d=$('sheet');d.replaceChildren(el('div',{className:'endrun'},...runBody(r),el('div',{className:'row'},btn("Voir l'image à partager",()=>shareView(r),'go'),btn('Fermer',()=>d.close()))));if(!d.open)d.showModal();d.scrollTop=0}
 function runsView(){
   const old=store.get(SK()+'-hist')||[],all=[...(S?[recap()]:[]),...old],F=tft(),top=el('div',{className:'top'},el('h1',{textContent:'Mes runs'}),c(many(all.length,'run'),'pill'));
@@ -1407,18 +1412,20 @@ async function shareImage(r){
   const P0=r.path.slice(-46),s=Math.min(34,(W-96)/Math.max(P0.length,1)),z=s*.8;P0.forEach((g,i)=>{const X=48+i*s;x.fillStyle=g.w?col.mint:col.red;x.beginPath();x.roundRect(X,424,z,z,z*.26);x.fill();text(g.p?String(g.p):g.w?'V':'D',X+z/2,424+z*.76,z*.72,col.bg,0,'center')});
   // Équipe : ceux qui ont compté le plus d'abord
   const T=r.team.slice().sort((a,b)=>b.wins-a.wins||(b.held||0)-(a.held||0)).slice(0,10),imgs=await Promise.all(T.map(e=>load(F?TFT.ch[e.k]&&RI('champion',TFT.ch[e.k][2]):`${DD}/cdn/${ver}/img/champion/${encodeURIComponent(e.c[0])}.png`)));
-  T.forEach((e,i)=>{const X=48+i*111;x.save();x.beginPath();x.roundRect(X,486,100,100,10);x.clip();x.fillStyle=col.up;x.fillRect(X,486,100,100);if(e.dead&&!r.over)x.filter='grayscale(1) brightness(.62)';if(imgs[i])cover(imgs[i],X,486,100,100);x.restore();
+  T.forEach((e,i)=>{const X=48+i*111;x.save();x.beginPath();x.roundRect(X,486,100,100,10);x.clip();x.fillStyle=col.up;x.fillRect(X,486,100,100);const off=e.dead&&!r.over;if(off)x.filter='grayscale(1) brightness(.62)';if(imgs[i])cover(imgs[i],X,486,100,100);
+    if(off&&!('filter' in CanvasRenderingContext2D.prototype)){x.globalCompositeOperation='saturation';x.fillStyle='#808080';x.fillRect(X,486,100,100);x.globalCompositeOperation='source-over';x.fillStyle='#00000061';x.fillRect(X,486,100,100)}x.restore();
     text(nameIn(e),X+50,610,20,'#fff',102,'center');text(wonT(e.wins),X+50,633,18,e.wins?col.gold:col.soft,104,'center')});
   if(r.team.length>10)text(`et ${r.team.length-10} de plus`,W-46,470,20,col.soft,0,'right');
   return n;
 }
 async function shareView(r){
-  const d=$('sheet'),im=el('img',{alt:`Résumé de la run #${r.run}`}),m=el('p',{className:'soft',textContent:"Préparation de l'image…"}),copy=btn("Copier l'image",null,'go',true),keep=btn('Enregistrer',null,'',true);m.setAttribute('role','status');
+  const d=$('sheet'),im=el('img',{alt:`Résumé de la run #${r.run}`}),m=el('p',{className:'soft',textContent:"Préparation de l'image…"}),copy=btn(IPAD?"Partager l'image":"Copier l'image",null,'go',true),keep=btn('Enregistrer',null,'',true);m.setAttribute('role','status');
   d.replaceChildren(el('div',{className:'share'},el('h2',{id:'sheetT',textContent:'Image à partager'}),im,m,el('div',{className:'row'},copy,keep,btn('Fermer',()=>d.close()))));if(!d.open)d.showModal();
   try{
     const blob=await new Promise(async z=>(await shareImage(r)).toBlob(z,'image/png')),u=URL.createObjectURL(blob);im.src=u;m.textContent="Ton pseudo n'apparaît pas dessus.";copy.disabled=keep.disabled=false;
     copy.onclick=async()=>{try{await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);m.textContent='Image copiée : colle-la dans Discord avec Ctrl+V.'}catch(e){m.textContent="La copie n'a pas marché : utilise Enregistrer."}};
     keep.onclick=()=>{el('a',{href:u,download:`nexlocke-${app}-run-${r.run}.png`}).click();m.textContent='Image enregistrée dans tes téléchargements.'};
+    if(IPAD)shareButtons(blob,r,copy,keep,m);
     d.addEventListener('close',()=>URL.revokeObjectURL(u),{once:true});
   }catch(e){m.textContent="Impossible de créer l'image. Vérifie ta connexion et réessaie."}
 }
@@ -1500,7 +1507,7 @@ const opening=new Promise(done=>{const s=$('splash');if(back&&Date.now()-back.at
   const t=setTimeout(done,matchMedia('(prefers-reduced-motion:reduce)').matches?600:2100);for(const k of ['pointerdown','keydown'])addEventListener(k,()=>{clearTimeout(t);done()},{once:true})});
 const reveal=()=>opening.then(()=>{const s=$('splash');if(s.classList.contains('off')||renewing)return;s.classList.add('off');setTimeout(()=>{if(!renewing)s.hidden=true},450)});
 addEventListener('fullscreenchange',()=>fullText(!!document.fullscreenElement));
-addEventListener('keydown',e=>{if(e.key==='F11'){e.preventDefault();if(!e.repeat)full2()}else if(e.key==='Escape'&&host&&!document.querySelector('dialog[open]'))host.postMessage('leave')});
+if(!IPAD)addEventListener('keydown',e=>{if(e.key==='F11'){e.preventDefault();if(!e.repeat)full2()}else if(e.key==='Escape'&&host&&!document.querySelector('dialog[open]'))host.postMessage('leave')});
 function mini(e){const b=el('button',{className:'mini',title:full(e),disabled:!!S.over,onclick:()=>{view='pc';sel=null;choose(e)}},...e.c.map(x=>el('img',{className:'f',alt:'',src:`${DD}/cdn/${ver}/img/champion/${encodeURIComponent(x)}.png`})),c(lvl(e)));b.setAttribute('aria-label',`${full(e)}, niveau ${lvl(e)}`);return b}
 const grid=(list,none,cls='')=>list.length?el('div',{className:'wide '+cls},...list.map(card)):el('p',{className:'soft',textContent:none});
 
@@ -1574,7 +1581,7 @@ $('reset').onclick=reset;$('full').onclick=full2;
 for(const b of document.querySelectorAll('[data-app]'))b.onclick=()=>{if(home||app!==b.dataset.app)openApp(b.dataset.app)};
 $('export').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));el('a',{href:u,download:`nexlocke-${app}.json`}).click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
 $('import').onclick=()=>$('file').click();
-$('file').onchange=async()=>{const file=$('file').files[0];$('file').value='';if(!file)return;
+$('file').onchange=async()=>{const file=$('file').files[0];$('file').value='';if(!file)return;if(IPAD)return takeFile(file);
   try{const d=JSON.parse(await file.text());if((d.game||'lol')!==app||d.v!==1||!Array.isArray(d.log)||!Array.isArray(d.team)||!d.team.every(e=>Array.isArray(e.c)))throw 0;S=upgrade(d);past=[];sel=null;view='team';save();render()}
   catch{toast('Import impossible',"Ce fichier n'est pas une sauvegarde de ce jeu.",true)}};
 
@@ -1598,7 +1605,7 @@ async function load(){
   if(sessionStorage.getItem('retour')){sessionStorage.removeItem('retour');toast('Runs récupérées','Ta copie de secours est en place.')}
   host?.postMessage('copies');backup();
 }
-$('tabs').hidden=true;$('retry').onclick=load;load();
+@@IPADJS@@$('tabs').hidden=true;$('retry').onclick=load;if(IPAD)startIpad();else load();
 </script>
 </body>
 </html>

@@ -1,0 +1,51 @@
+/* ---------- Version iPad ---------- */
+.ipad{--cond:"Avenir Next Condensed","Arial Narrow",system-ui,sans-serif;--st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom);--sl:env(safe-area-inset-left);--sr:env(safe-area-inset-right);-webkit-text-size-adjust:100%;background:#0a0f24}
+.ipad body{-webkit-tap-highlight-color:transparent;touch-action:manipulation;min-height:100dvh;background-attachment:scroll}
+.ipad .tft{grid-template-rows:auto 1fr auto}
+.ipad .tft nav{grid-row:1/4;height:100vh;height:100dvh;padding:calc(20px + var(--st)) 14px calc(16px + var(--sb)) calc(14px + var(--sl))}
+.ipad .tft .tabs button{min-height:46px}
+.ipad .tft #tools button{min-height:46px;font-size:17px;padding:5px 8px}
+.ipad #game{grid-column:2;grid-row:2;padding:calc(20px + var(--st)) calc(24px + var(--sr)) 30px 24px}
+.ipad #install{grid-column:2;grid-row:1;margin:calc(16px + var(--st)) calc(24px + var(--sr)) 0 24px;border-color:var(--mint)}
+.ipad #install+#game{padding-top:18px}
+.ipad #install>div{flex:1 1 280px}.ipad .big2{display:block;font-size:22px}
+.ipad #legal{grid-row:3;padding-bottom:calc(20px + var(--sb))}
+.ipad button,.ipad input,.ipad select,.ipad summary{min-height:46px}
+.ipad summary{display:flex;align-items:center}
+.ipad button.spot{min-height:0}
+.ipad :is(input,select){font-size:17px}
+.ipad label.check{min-height:46px}.ipad label.check input{width:26px;height:26px;min-height:0}
+.ipad .who2 button{min-height:44px;padding:6px 12px}
+.ipad .alt{min-height:46px}
+.ipad .field{--w:clamp(46px,5.4vw,66px)}
+.ipad .places{gap:8px}.ipad .places button{min-height:68px;font-size:32px}
+.ipad .result{scroll-margin:16px}.ipad .result>.soft{font-size:15px}
+.ipad .last{display:flex;align-items:center;gap:14px;margin:0 0 14px}.ipad .last .say-t{flex:1;margin:0}.ipad .last button{flex:none;min-width:110px}
+.ipad .beads li{width:46px;height:46px}.ipad .beads button{width:100%;height:100%;min-height:0;padding:0;border:0;background:none;color:inherit;font-size:22px}
+.ipad .bead-t{margin-top:12px}
+.ipad dialog{max-height:calc(94dvh - var(--st) - var(--sb));overscroll-behavior:contain}
+.ipad #toasts{right:calc(20px + var(--sr));bottom:calc(20px + var(--sb))}
+.ipad .sides{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ipad .side2{position:relative;display:grid;place-items:center;min-height:60px;border:2px solid var(--line);border-radius:6px;background:var(--up);font-size:23px;cursor:pointer}
+.ipad .side2 input{position:absolute;inset:0;opacity:0;width:100%;height:100%;min-height:0;margin:0}
+.ipad .side2:has(:checked){border-color:var(--mint);background:#123f52}.ipad .side2.moins:has(:checked){border-color:var(--red);background:#4a1c2b}
+.ipad .side2:has(:focus-visible){outline:3px solid var(--mint);outline-offset:2px}
+.ipad .tell{border:1px solid var(--mint);border-radius:6px;padding:10px 14px}.ipad .tell.bad{border-color:var(--red);background:#4a1724}
+.ipad .swap{margin:0;padding:0;list-style:none}
+.ipad .tripbar{top:calc(100dvh - 64px - var(--sb))}
+/* Les places doivent tenir à l'écran en paysage, sans défiler */
+@media(min-width:781px) and (orientation:landscape){.ipad .stage-h{min-height:120px}}
+@media(min-width:1000px) and (max-width:1150px) and (orientation:landscape){.ipad .duo-col{grid-template-columns:270px minmax(0,1fr)}.ipad .duo-col .comps{grid-template-columns:1fr}}
+@media(hover:none){.ipad button:hover:not(:disabled){border-color:var(--line)}.ipad .places button:hover{filter:none}.ipad .places .ok:hover:not(:disabled){border-color:var(--mint)}.ipad .places .mid:hover:not(:disabled){border-color:var(--gold)}.ipad .places .ko:hover:not(:disabled){border-color:var(--red)}}
+.ipad button:active:not(:disabled){filter:brightness(1.3)}
+@media(max-width:780px){
+.ipad .tft{grid-template-columns:minmax(0,1fr);grid-template-rows:auto}
+.ipad .tft nav{grid-row:auto;height:auto;gap:8px;padding:calc(12px + var(--st)) 14px 10px}
+.ipad .tft .tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;gap:4px}
+.ipad .tft .tabs button{text-align:center;padding:6px 4px;font-size:16px;background:var(--panel)}
+.ipad .tft .tabs button[aria-current]{background:var(--mint)}
+.ipad .tft #tools{grid-template-columns:repeat(3,minmax(0,1fr));margin:0}.ipad .tft #reset{grid-column:auto}
+.ipad #game,.ipad #install,.ipad #legal{grid-column:1;grid-row:auto}
+.ipad #game{padding:16px 14px 26px}.ipad #install{margin:14px 14px 0}
+.ipad .tierband .metas{grid-template-columns:1fr;width:100%}
+}

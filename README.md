@@ -11,6 +11,10 @@ Site : https://devniran.github.io/nexlocke/
 
 Télécharge `Nexlocke.exe` dans la [dernière version](https://github.com/DevNiran/nexlocke/releases/latest), ouvre-la et réponds Oui. Windows peut afficher un avertissement, car l'app n'est pas signée. Elle se met ensuite à jour toute seule.
 
+## Sur iPad (TFT seulement)
+
+Ouvre https://devniran.github.io/nexlocke/ipad/ dans Safari, touche Partager, puis « Sur l'écran d'accueil ». Tu entres tes résultats à la main, les runs restent sur l'iPad et l'app marche hors ligne. Le PC et l'iPad ne se synchronisent pas, mais tu peux exporter une run et l'importer de l'autre côté.
+
 ## Ce que l'app lit
 
 Nexlocke lit le client LoL ouvert sur ton PC (compte, parties, rang, skins, sélection des champions) sans jamais rien y modifier. Tes runs restent sur ton PC et rien n'est envoyé. Internet sert aux images de Riot et aux mises à jour.
@@ -23,6 +27,8 @@ Il faut Windows et Python.
 python build\assemble.py
 powershell -ExecutionPolicy Bypass -File build\build.ps1
 ```
+
+`assemble.py` fabrique la page Windows et la version iPad (`docs/ipad/`) depuis `build/page.html`. `build/site.py` fabrique le reste du site.
 
 ## Sources
 
