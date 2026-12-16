@@ -13,19 +13,25 @@ using System.Web.Script.Serialization;
 // l'essentiel dans lol.js, que la page recharge. Le mot de passe local du client n'y figure jamais.
 class Lcu {
   readonly string output;
+  readonly Tft tft;
   readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
   string last, phase = "";
   object games = new object[0], tgames = new object[0], account, solo, flex, rtft, rdbl, mastery, skins, queue;
   int tick, skinWait; string skinOf;
   readonly Dictionary<string, object[]> kills = new Dictionary<string, object[]>(); // partie -> ennemis tués, équipe ennemie
 
-  public Lcu(string output) { this.output = output; }
+  public Lcu(string output, Tft tft) { this.output = output; this.tft = tft; }
 
-  public void Closed() { phase = ""; tick = 0; games = tgames = new object[0]; account = solo = flex = rtft = rdbl = mastery = skins = null; skinWait = 0; Write(new Dictionary<string, object> { { "open", false } }); }
+  public void Closed() { phase = ""; tick = 0; games = tgames = new object[0]; account = solo = flex = rtft = rdbl = mastery = skins = null; skinWait = 0;
+    // Sans client LoL, TFT peut être ouvert seul.
+    if (Tft.Running) Write(new Dictionary<string, object> { { "open", true }, { "tft", true }, { "phase", "" }, { "account", tft.Account }, { "tgames", tft.With(null, Val(tft.Account, "key")) } });
+    else Write(new Dictionary<string, object> { { "open", false } });
+  }
 
   public bool Fast { get { return phase == "ChampSelect"; } }
 
   public void Poll() {
+    tft.Poll();
     string[] login = Login();
     if (login == null) { Closed(); return; }
     object p;
@@ -49,7 +55,7 @@ class Lcu {
       if (queue == null) queue = Val(Get(login, "/lol-gameflow/v1/session"), "gameData");
       pick = Pick(Get(login, "/lol-champ-select/v1/session"), queue);
     } catch { } else queue = null;
-    Write(new Dictionary<string, object> { { "open", true }, { "phase", phase }, { "pick", pick }, { "account", account }, { "solo", solo }, { "flex", flex }, { "mastery", mastery }, { "games", games }, { "rtft", rtft }, { "rdbl", rdbl }, { "tgames", tgames }, { "skins", skins } });
+    Write(new Dictionary<string, object> { { "open", true }, { "phase", phase }, { "pick", pick }, { "account", account }, { "solo", solo }, { "flex", flex }, { "mastery", mastery }, { "games", games }, { "rtft", rtft }, { "rdbl", rdbl }, { "tgames", tft.With(tgames, Val(account, "key")) }, { "skins", skins } });
   }
 
   object Get(string[] login, string path) {
@@ -74,7 +80,7 @@ class Lcu {
     } catch { }
   }
 
-  static object Val(object o, string key) {
+  internal static object Val(object o, string key) {
     Dictionary<string, object> d = o as Dictionary<string, object>; object v;
     return d != null && d.TryGetValue(key, out v) ? v : null;
   }
@@ -162,12 +168,11 @@ class Lcu {
   static object Account(object o) {
     string id = Val(o, "puuid") as string;
     if (string.IsNullOrEmpty(id)) return null;
-    // Empreinte courte : suffit pour reconnaître le compte, même après un changement de pseudo.
-    using (SHA256 h = SHA256.Create())
-      return new Dictionary<string, object> {
-        { "key", BitConverter.ToString(h.ComputeHash(Encoding.UTF8.GetBytes(id)), 0, 8) },
-        { "name", Val(o, "gameName") }, { "tag", Val(o, "tagLine") }, { "level", Val(o, "summonerLevel") }, { "icon", Val(o, "profileIconId") } };
+    return new Dictionary<string, object> { { "key", Key(id) }, { "name", Val(o, "gameName") }, { "tag", Val(o, "tagLine") }, { "level", Val(o, "summonerLevel") }, { "icon", Val(o, "profileIconId") } };
   }
+
+  // Empreinte courte : suffit pour reconnaître le compte, même après un changement de pseudo.
+  internal static string Key(string id) { using (SHA256 h = SHA256.Create()) return BitConverter.ToString(h.ComputeHash(Encoding.UTF8.GetBytes(id)), 0, 8); }
 
   static object Mastery(object o) {
     List<object> all = new List<object>((o as object[]) ?? new object[0]);

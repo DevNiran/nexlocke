@@ -682,7 +682,7 @@ let lol=null, lolRaw='';
 const byKey=k=>Object.keys(champs).find(id=>champs[id].k===k);
 const holder=id=>alive().find(e=>e.c.includes(id));
 const tierOf=()=>['IRON','BRONZE','SILVER','GOLD','PLATINUM','EMERALD','DIAMOND','MASTER','GRANDMASTER','CHALLENGER'].indexOf(lol?.[tft()?'rtft':'solo']?.tier);
-const riot=a=>`${a.name}#${a.tag}`;
+const riot=a=>a.name?`${a.name}#${a.tag}`:'Compte TFT';
 const mine=()=>!!lol?.open&&!!lol.account&&S.owner?.key===lol.account.key;
 function link(){if(S&&!S.owner&&lol?.account){S.owner={key:lol.account.key,name:riot(lol.account)};save()}}
 const pending=()=>S&&mine()&&((tft()?lol.tgames:lol.games)||[]).filter(g=>g.at>S.since&&!S.seen.includes(g.id)&&(!ranked()||g.queue==={solo:420,flex:440,rtft:1100,rdbl:1160}[S.queue])).sort((a,b)=>a.at-b.at)[0];
@@ -707,7 +707,7 @@ function found(){
 function status(){
   const n=$('sync');n.hidden=!lol;if(!lol)return;n.className='c'+(lol.open?' on':'');
   n.title='Voir le profil';const r=tierOf(),t=r<0?'':`, ${TIERS[r][0]}${r<7?' '+lol[tft()?'rtft':'solo'].division:''} ${lol[tft()?'rtft':'solo'].lp} LP`;
-  n.textContent=!lol.open?'Client LoL fermé':(lol.phase==='InProgress'?'Partie en cours':lol.phase==='ChampSelect'?'Sélection des champions':lol.account?riot(lol.account):'Client LoL relié')+t;
+  n.textContent=!lol.open?'Client fermé':lol.tft?(lol.account?.name?`TFT : ${riot(lol.account)}`:'TFT relié'):(lol.phase==='InProgress'?'Partie en cours':lol.phase==='ChampSelect'?'Sélection des champions':lol.account?riot(lol.account):'Client LoL relié')+t;
 }
 // ---------- Alerte en sélection ----------
 // Vaut pour la run LoL, quel que soit l'écran affiché.
@@ -736,18 +736,21 @@ function pickAlert(){
   if(p.cls==='bad'||p.cls==='warn'){if(pickBad!==p.id){pickBad=p.id;host?.postMessage('flash')}}else pickBad='';
 }
 window.onLol=d=>{const pick=d.pick;delete d.pick;const raw=JSON.stringify(d);if(raw===lolRaw){lol.pick=pick;pickAlert();return}d.pick=pick;
-  const before=S&&pending()?.id;lolRaw=raw;lol=d;remember();link();status();pickAlert();
+  const before=S&&pending()?.id;lolRaw=raw;lol=d;known();remember();link();status();pickAlert();
   const news=settle();if(news!==null){if(news){if(alive().length)S.over=null;log(`${S.path.at(-1).c.map(name).join(' + ')} :${news}`)}save()}
   if(!S){if(view==='profile'||view==='skins'&&skinSeen!==JSON.stringify(P?.skins))render();return}
   if(pending()&&pending().id!==before){toast('Partie détectée',`Valide le résultat dans l'onglet ${tft()?'Compos':'Équipe'}.`);if(!sel&&!$('edit').open&&!$('sheet').open)view='team'}
   if(view!=='stats'&&!(view==='skins'&&skinSeen===JSON.stringify(P?.skins))&&!(view==='path'&&tripKey()===tripShown&&document.querySelector('.map')))render()};
+// TFT ouvert seul ne donne ni le niveau, ni le rang, ni les skins : on reprend ceux du profil gardé.
+function known(){const a=lol.tft&&lol.account;if(a&&P?.account.key===a.key)lol.account={...P.account,...a}}
 // Le client ne garde que 5 parties : on les accumule, et le profil reste visible client fermé.
 let P=store.get(KEY+'-profile');
-function remember(){if(!lol.open||!lol.account)return;
+function remember(){if(!lol.open||!lol.account||!lol.account.name)return;
   const same=P?.account.key===lol.account.key,old=same?P.games:[];
-  const games=[...lol.games,...old.filter(g=>!lol.games.some(x=>x.id===g.id))].sort((a,b)=>b.at-a.at).slice(0,20);
+  const fresh=lol.games||[],games=[...fresh,...old.filter(g=>!fresh.some(x=>x.id===g.id))].sort((a,b)=>b.at-a.at).slice(0,20);
   const told=same?P.tgames||[]:[],tgames=[...(lol.tgames||[]),...told.filter(g=>!(lol.tgames||[]).some(x=>x.id===g.id))].sort((a,b)=>b.at-a.at).slice(0,20);
-  P={skins:lol.skins||(same?P.skins:null),rtft:lol.rtft,rdbl:lol.rdbl,tgames,account:lol.account,solo:lol.solo,flex:lol.flex,mastery:lol.mastery||[],games,at:Date.now()};store.set(KEY+'-profile',P);dress()}
+  const o=same&&lol.tft?P:lol;
+  P={skins:lol.skins||(same?P.skins:null),rtft:o.rtft,rdbl:o.rdbl,tgames,account:lol.account,solo:o.solo,flex:o.flex,mastery:o.mastery||[],games,at:Date.now()};store.set(KEY+'-profile',P);dress()}
 // ---------- Skins possédés ----------
 const owned=id=>(P?.skins||[]).filter(s=>Math.floor(s[0]/1000)===champs[id]?.k).map(s=>({id,num:s[0]%1000,n:s[1]}));
 const ownSkin=id=>{const l=owned(id);return l.length?l[(S?S.seed>>>0:0)%l.length].num:0};
@@ -779,7 +782,7 @@ function profile(){
   const out=[];
   if(P){const live=lol?.open&&lol.account;
     out.push(el('section',{className:'panel who'},el('img',{className:'ava',alt:'',src:`${DD}/cdn/${ver}/img/profileicon/${+P.account.icon}.png`}),
-      el('div',{className:'id'},el('h1',{},P.account.name,el('span',{className:'soft',textContent:`#${P.account.tag}`})),el('p',{className:'soft',textContent:`Niveau ${P.account.level}. ${live?'Compte relié en ce moment.':`Client fermé, dernière lecture le ${new Date(P.at).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})}.`}`}),
+      el('div',{className:'id'},el('h1',{},P.account.name,el('span',{className:'soft',textContent:`#${P.account.tag}`})),el('p',{className:'soft',textContent:`${P.account.level?`Niveau ${P.account.level}. `:''}${live?'Compte relié en ce moment.':`Client fermé, dernière lecture le ${new Date(P.at).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})}.`}`}),
         ...(S?[el('p',{className:'soft',textContent:S.owner?`Run #${S.run} liée à ${S.owner.name}.`:`Run #${S.run} pas encore liée à un compte.`})]:[])),
       rankBox('Solo/Duo',P.solo),rankBox('Flex',P.flex)));
   }else out.push(panel('Aucun compte relié',el('p',{className:'soft',textContent:"Ouvre le client LoL et connecte-toi : ton compte apparaîtra ici. La liaison ne marche qu'avec l'application Windows."})));
@@ -1099,10 +1102,10 @@ function placed(place,hits={},game){
     log(t);
   });
 }
-function choosePlace(p){if(!ranked())return placed(p);
+function choosePlace(p,g){if(!ranked())return placed(p,{},g);
   const F=$('editF'),n=el('input',{type:'number',min:-150,max:150,value:p<=4?[40,30,20,10][p-1]:-10*(p-3),required:true});
   F.replaceChildren(el('h2',{id:'editT',textContent:nth(p)}),el('label',{},'LP gagnés (ou perdus, avec un moins)',n),el('div',{className:'row'},el('button',{className:'go',textContent:'Valider'}),btn('Fermer',()=>$('edit').close())));
-  F.onsubmit=ev=>{ev.preventDefault();$('edit').close();placed(p,{lp:+n.value})};$('edit').showModal()}
+  F.onsubmit=ev=>{ev.preventDefault();$('edit').close();placed(p,{lp:+n.value},g)};$('edit').showModal()}
 
 function foundT(){
   if(!lol?.open||S.over||!lol.account)return [];
@@ -1113,7 +1116,7 @@ function foundT(){
   if(!t.length)return banner(`${nth(g.place)} détectée. Remets d'abord une compo dans ton équipe.`,skip);
   const near=look(g),own=near.filter(x=>t.some(e=>e.c[0]===x.id)),best=own[0],sure=best.v>=.45;
   const s=picker('Compo jouée',t.map(e=>[e.id,label(e)]));s.value=t.find(e=>e.c[0]===best.id).id;
-  const ok=btn('Valider',()=>{sel=+s.value;placed(g.place,{},g)},g.place<=safeAt()?'go':'lose');
+  const ok=btn('Valider',()=>{sel=+s.value;lol.tft?choosePlace(g.place,g):placed(g.place,{},g)},g.place<=safeAt()?'go':'lose');
   return banner(sure?`${nth(g.place)} détectée avec ${name(best.id)}.`:`${nth(g.place)} détectée, mais ce plateau ne ressemble à aucune de tes compos${near[0].v>=.45?` (plutôt ${name(near[0].id)})`:''}. Laquelle visais-tu ?`,s,ok,skip)}
 
 function detail(id,e,id2){
@@ -1181,7 +1184,7 @@ function profileT(){const out=[],live=lol?.open&&lol.account;
   else out.push(panel('Aucun compte relié',el('p',{className:'soft',textContent:'Ouvre le client LoL et connecte-toi : ton compte apparaîtra ici.'})));
   if(S){const p=S.path.map(g=>g.p),best=S.team.filter(e=>e.wins).sort((a,b)=>b.wins-a.wins)[0];
     out.push(panel(`Run #${S.run}${S.over?' (terminée)':''}`,facts([['Parties',p.length],['Place moyenne',p.length?num(p.reduce((a,b)=>a+b)/p.length):'Aucune'],['Taux de top 4',pct(p.filter(x=>x<5).length,p.filter(x=>x>4).length)],['Premières places',p.filter(x=>x===1).length],['Compos en vie',alive().length],['Éliminées',dead().length],['Meilleure compo',best?`${label(best)}, niv. ${lvl(best)}`:'Aucune']])))}
-  if(P){const gs=P.tgames||[];out.push(panel('Dernières parties TFT',gs.length?el('ul',{className:'list tl'},...gs.slice(0,12).map(g=>{const b=g.set===TFT.set&&look(g)[0];return el('li',{className:g.place<5?'w':'l'},c(g.place,'pl'),el('span',{},c(g.set!==TFT.set?`Set ${g.set}`:b.v>=.45?name(b.id):'Compo libre'),el('span',{className:'soft',textContent:`${TQ[g.queue]||'Autre mode'}, niveau ${g.level}, ${new Date(g.at).toLocaleDateString('fr-FR')}`})),el('span',{className:'end faces3'},...(g.set===TFT.set?g.units.filter(u=>TFT.ch[u[0]]).slice(0,9).map(u=>hex(u[0],'xs')):[])))})):el('p',{className:'soft',textContent:'Aucune partie TFT lue pour le moment.'})))}
+  if(P){const gs=P.tgames||[];out.push(panel('Dernières parties TFT',gs.length?el('ul',{className:'list tl'},...gs.slice(0,12).map(g=>{const b=g.set===TFT.set&&look(g)[0];return el('li',{className:g.place<5?'w':'l'},c(g.place,'pl'),el('span',{},c(g.set!==TFT.set?`Set ${g.set}`:b.v>=.45?name(b.id):'Compo libre'),el('span',{className:'soft',textContent:`${TQ[g.queue]||'Autre mode'}, ${g.level?`niveau ${g.level}, `:''}${new Date(g.at).toLocaleDateString('fr-FR')}`})),el('span',{className:'end faces3'},...(g.set===TFT.set?g.units.filter(u=>TFT.ch[u[0]]).slice(0,9).map(u=>hex(u[0],'xs')):[])))})):el('p',{className:'soft',textContent:'Aucune partie TFT lue pour le moment.'})))}
   return out}
 
 function renderT(){

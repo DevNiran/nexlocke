@@ -214,7 +214,7 @@ class Shell : Form {
 
   async void Open() {
     try {
-      Lcu lcu = new Lcu(Path.Combine(Program.Dir, "lol.js"));
+      Lcu lcu = new Lcu(Path.Combine(Program.Dir, "lol.js"), new Tft(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"TFT\Saved\Logs"), Path.Combine(Program.Dir, "tft-parties.json")));
       lcu.Closed();
       Vault vault = new Vault(Path.Combine(Program.Dir, "sauvegardes"));
       await view.EnsureCoreWebView2Async(await CoreWebView2Environment.CreateAsync(null, Path.Combine(Program.Dir, "fenetre")));
