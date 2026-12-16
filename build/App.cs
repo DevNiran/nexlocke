@@ -233,7 +233,7 @@ class Shell : Form {
       lcu.Changed = () => { try { BeginInvoke((Action)(() => web.PostWebMessageAsString("lol"))); } catch (InvalidOperationException) { } };
       Thread t = new Thread(() => { while (true) { try { lcu.Poll(); } catch (Exception) { lcu.Closed(); } Thread.Sleep(lcu.Fast ? 1000 : 3000); } });
       t.IsBackground = true; t.Start();
-      Thread o = new Thread(() => { while (true) { Thread.Sleep(5000); try { Online.Check(); } catch (Exception) { } Thread.Sleep(TimeSpan.FromHours(3)); } }); // pas d'internet : on réessaiera
+      Thread o = new Thread(() => Online.Watch(5000, 60000, 1800000));
       o.IsBackground = true; o.Start();
       string advice = Path.Combine(Program.Dir, "riot.js");
       Thread a = new Thread(() => { while (true) { Thread.Sleep(20000); try { if (lcu.Advice(advice)) BeginInvoke((Action)(() => web.PostWebMessageAsString("riot"))); } catch (Exception) { } } }); // le client se ferme ou redémarre : on réessaiera

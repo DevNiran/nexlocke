@@ -571,7 +571,7 @@ function draw(){const p=pool();if(p.length<size())return null;const ids=[];for(l
 function upgrade(s){let n=0;if(!s.neglect){s.neglect=true;for(const e of s.team)e.idle=0}for(const e of s.team){e.wins??=0;e.nick??='';e.idle??=0;e.role??=e.c.map(x=>rolesOf(x)[0]?.r||'');delete e.build;delete e.rune;e.skin??=e.c.map(()=>0);if(!e.dead&&e.pc===undefined)e.pc=n++>=MAX}s.run??=1;s.since??=Date.now();s.seen??=[];s.streak??=0;s.kills??=0;s.queue??='normal';s.path??=[];s.cp??=0;s.lp??=null;s.kda??=[0,0,0,0];s.over=s.team.some(e=>!e.dead)?null:'lose';return s}
 const log=t=>{S.log.unshift(t);S.msg=t};
 const save=()=>{store.set(SK(),{S,past});if(lol)pickAlert()};
-function act(fn){$("toasts").replaceChildren();past.push(JSON.stringify(S));past=past.slice(-30);S.team.forEach(e=>e.fresh=false);fn();sel=null;save();render()}
+function act(fn){$("toasts").replaceChildren();past.push(JSON.stringify(S));past=past.slice(-30);S.team.forEach(e=>e.fresh=false);S.auto=null;fn();sel=null;save();render()}
 function toast(title,text,bad){const t=el('div',{className:'toast'+(bad?' bad':'')},c(title),text);$('toasts').append(t);setTimeout(()=>t.remove(),5000)}
 
 function kill(e,cause){e.died=S.path.length+1;e.dead=true;e.pc=false;e.cause=cause;toast(`${label(e)} est ${tft()?'éliminée':'mort'}`,cause,true)}
@@ -656,7 +656,7 @@ function crest(i){const w=Math.min(i,9),s=document.createElementNS('http://www.w
 function picker(title,items){const s=el('select',{},...items.map(([v,t])=>el('option',{value:v,textContent:t})));s.setAttribute('aria-label',title);return s}
 function play(){
   const e=S.team.find(x=>x.id===sel),A=el('div',{className:'row'}),m=el('p',{className:'c msg'});m.setAttribute('role','status');
-  let cls='';m.textContent=S.msg;
+  let cls='';m.textContent=S.auto&&!S.over?'Choisis un champion pour ta prochaine game.':S.msg;
   if(S.over){cls='hot';A.append(btn('Retenter une run',reset,'go'));
   }else if(e&&e.pc){
     m.textContent=`${full(e)} est au PC.`;const t=squad();
@@ -687,6 +687,39 @@ const mine=()=>!!lol?.open&&!!lol.account&&S.owner?.key===lol.account.key;
 function link(){if(S&&!S.owner&&lol?.account){S.owner={key:lol.account.key,name:riot(lol.account)};save()}}
 const pending=()=>S&&mine()&&((tft()?lol.tgames:lol.games)||[]).filter(g=>g.at>S.since&&!S.seen.includes(g.id)&&(!ranked()||g.queue==={solo:420,flex:440,rtft:1100,rdbl:1160}[S.queue])).sort((a,b)=>a.at-b.at)[0];
 function banner(text,...b){return [el('div',{className:'play found'},el('p',{className:'c msg',textContent:text}),el('div',{className:'row'},...b))]}
+// Le résultat est ajouté tout seul quand il n'y a aucun doute. Une partie annulée ensuite se règle à la main.
+const RIFT=[400,420,430,440,480,490], AUTOT=[1090,1100];
+function autoOne(g){
+  if(tft()){
+    if(!AUTOT.includes(g.queue)||g.set!==TFT.set)return false;
+    const t=squad(),own=look(g).filter(x=>t.some(e=>e.c[0]===x.id)),best=own[0];
+    if(!best||best.v<.45||own[1]&&best.v-own[1].v<.15)return false;
+    sel=t.find(e=>e.c[0]===best.id).id;
+    // TFT seul ne donne pas les LP : il faut les demander.
+    if(ranked()&&lol.tft){if(lpAsked!==g.id){lpAsked=g.id;view='team';render();choosePlace(g.place,g);host?.postMessage('flash')}return false}
+    placed(g.place,{},g);return {};
+  }
+  if(!RIFT.includes(g.queue))return false;
+  const id=byKey(g.champion),e=id&&holder(id);if(!id||e?.pc)return false;
+  if(!e){act(()=>{S.seen.push(g.id);log(`Partie avec ${name(id)} : ce champion n'est pas dans ta run, elle ne compte pas.`)});return {}}
+  if(!ranked()&&S.kills+g.k>=KILLS&&g.k&&!g.killed)return false;
+  const s=!g.win&&!S.hard&&!e.saved;
+  settleGame(g.win?(S.hard&&g.d>=8?'winDead':'win'):'lose',e,g);return s?{s:g.id}:{};
+}
+function settleGame(kind,e,g){const ids=l=>(l||[]).map(byKey).filter(Boolean);sel=e.id;result(kind,{k:g.k,killed:ids(g.killed),foes:ids(g.foes)},g)}
+let lpAsked=0;
+function auto(){
+  if(!S||S.over||frozen||renewing||document.querySelector('dialog[open]'))return;
+  for(let i=0,g;i<20&&!S.over&&(g=pending())&&!S.hand?.includes(g.id);i++){
+    const was=sel,r=autoOne(g);if(!r){if(!document.querySelector('dialog[open]'))sel=was;return}
+    if(!S.seen.includes(g.id))return;
+    S.auto=r;view='team';save();render();host?.postMessage('flash');toast('Partie ajoutée à ta run',S.msg);
+  }
+}
+function undo(){if(!past.length)return;const {since,owner,seen,hand}=S;S=JSON.parse(past.pop());S.since??=since;S.owner??=owner;upgrade(S);
+  S.hand=[...new Set([...(hand||[]),...seen.filter(id=>!S.seen.includes(id))])];sel=null;$('toasts').replaceChildren();save();render()}
+function added(){if(!S.auto)return [];const id=S.auto.s;
+  return banner(`Ajouté automatiquement. ${S.msg}`,...(id?[btn("J'ai eu une note S",()=>{undo();const g=pending(),e=g?.id===id&&holder(byKey(g.champion));if(e)settleGame('saved',e,g)})]:[]),btn('Corriger',undo))}
 function found(){
   if(!lol?.open||S.over||!lol.account)return [];
   if(!mine())return banner(`Cette run est liée à ${S.owner?.name}, mais le client est sur ${riot(lol.account)}. Ses parties ne comptent pas.`,btn('Lier ce compte',()=>act(()=>{S.owner={key:lol.account.key,name:riot(lol.account)};S.since=Date.now();log(`Run liée à ${S.owner.name}.`)})));
@@ -735,11 +768,12 @@ function pickAlert(){
   n.hidePopover();n.showPopover();document.documentElement.classList.add('picking');
   if(p.cls==='bad'||p.cls==='warn'){if(pickBad!==p.id){pickBad=p.id;host?.postMessage('flash')}}else pickBad='';
 }
-window.onLol=d=>{const pick=d.pick;delete d.pick;const raw=JSON.stringify(d);if(raw===lolRaw){lol.pick=pick;pickAlert();return}d.pick=pick;
+window.onLol=d=>{const pick=d.pick;delete d.pick;const raw=JSON.stringify(d);if(raw===lolRaw){lol.pick=pick;pickAlert();auto();return}d.pick=pick;
   const before=S&&pending()?.id;lolRaw=raw;lol=d;known();remember();link();status();pickAlert();
   const news=settle();if(news!==null){if(news){if(alive().length)S.over=null;log(`${S.path.at(-1).c.map(name).join(' + ')} :${news}`)}save()}
   if(!S){if(view==='profile'||view==='skins'&&skinSeen!==JSON.stringify(P?.skins))render();return}
-  if(pending()&&pending().id!==before){host?.postMessage('flash');toast('Partie détectée',`Valide le résultat dans l'onglet ${tft()?'Compos':'Équipe'}.`);if(!sel&&!$('edit').open&&!$('sheet').open)view='team'}
+  auto();
+  if(pending()&&pending().id!==before&&!document.querySelector('dialog[open]')){host?.postMessage('flash');toast('Partie détectée',`Valide le résultat dans l'onglet ${tft()?'Compos':'Équipe'}.`);if(!sel&&!$('edit').open&&!$('sheet').open)view='team'}
   if(view!=='stats'&&!(view==='skins'&&skinSeen===JSON.stringify(P?.skins))&&!(view==='path'&&tripKey()===tripShown&&document.querySelector('.map')))render()};
 // TFT ouvert seul ne donne ni le niveau, ni le rang, ni les skins : on reprend ceux du profil gardé.
 function known(){const a=lol.tft&&lol.account;if(a&&P?.account.key===a.key)lol.account={...P.account,...a}}
@@ -1199,7 +1233,7 @@ function renderT(){
   if(view==='team'&&S.over)return G.replaceChildren(...endView());
   const head=(title,pill)=>el('div',{className:'top'},el('h1',{textContent:title}),c(pill,'pill'),el('div',{className:'facts'},...[['Run',`#${S.run}`],...(ranked()?[['File',S.queue==='rtft'?'Classée':'Double Up']]:[]),['Top 4',S.path.filter(g=>g.p<5).length],['Ratées',S.path.filter(g=>g.p>4).length],...(S.hard?[['Mode','Hardcore']]:[])].map(([k,v])=>el('span',{},k,c(v)))));
   const msg=S.msg?[el('p',{className:'say-t',textContent:S.msg})]:[];if(msg[0])msg[0].setAttribute('role','status');
-  if(view==='team')G.replaceChildren(head('Tes compos',`${squad().length} / ${MAX} places`),hunted(),...foundT(),...msg,bench(squad(),'Tu n\'as plus de compo active : prends-en une dans la réserve.'));
+  if(view==='team')G.replaceChildren(head('Tes compos',`${squad().length} / ${MAX} places`),hunted(),...foundT(),...(S.auto?added():msg),bench(squad(),'Tu n\'as plus de compo active : prends-en une dans la réserve.'));
   else if(view==='pc')G.replaceChildren(head('Réserve',`${box().length} en attente`),bench(box(),'Vide. Les compos arrivent ici quand tes 6 places sont prises.'));
   else if(view==='path')G.replaceChildren(head('Trajet',LANDS[Math.min(S.path.filter(g=>g.got).length,9)]),hunted(),trip());
   else if(view==='dead')G.replaceChildren(head('Éliminées',`${dead().length}`),dead().length?el('div',{className:'metas'},...dead().reverse().map(e=>compRow(e))):el('p',{className:'soft',textContent:'Aucune pour le moment.'}));
@@ -1237,7 +1271,7 @@ function runBody(r){
     el('h3',{textContent:`Trajet : ${landIn(r)}`}),r.path.length?beads(r):el('p',{className:'soft',textContent:'Aucune partie jouée.'}),
     el('h3',{textContent:F?'Les compos':"L'équipe"}),el('ul',{className:'fallen'},...list.map(e=>el('li',{className:e.dead&&!r.over?'out':''},faceIn(e),el('span',{},c(nameIn(e)),el('span',{className:'soft',textContent:`${wonT(e.wins)}${e.held===null?'':`, ${many(e.held,'partie')}`}`}),el('span',{className:'soft',textContent:e.dead?e.cause||(F?'Éliminée':'Mort'):'En vie'})))))];
 }
-function endView(){const r=recap();return [el('section',{className:'panel endrun'},...runBody(r),el('div',{className:'row'},btn('Nouvelle run',reset,'go'),btn("Voir l'image à partager",()=>shareView(r)),btn('Toutes mes runs',()=>{view='runs';render();scrollTo(0,0)})))]}
+function endView(){const r=recap();return [...added(),el('section',{className:'panel endrun'},...runBody(r),el('div',{className:'row'},btn('Nouvelle run',reset,'go'),btn("Voir l'image à partager",()=>shareView(r)),btn('Toutes mes runs',()=>{view='runs';render();scrollTo(0,0)})))]}
 function runSheet(r){const d=$('sheet');d.replaceChildren(el('div',{className:'endrun'},...runBody(r),el('div',{className:'row'},btn("Voir l'image à partager",()=>shareView(r),'go'),btn('Fermer',()=>d.close()))));if(!d.open)d.showModal();d.scrollTop=0}
 function runsView(){
   const old=store.get(SK()+'-hist')||[],all=[...(S?[recap()]:[]),...old],F=tft(),top=el('div',{className:'top'},el('h1',{textContent:'Mes runs'}),c(many(all.length,'run'),'pill'));
@@ -1393,7 +1427,7 @@ function render(){
   if(view==='team'){
     const g=el('div',{className:'team'},...t.map(card));
     for(let i=t.length;i<MAX;i++)g.append(el('div',{className:'empty c',textContent:'Place libre'}));
-    G.replaceChildren(head('Mon équipe',`${t.length} / ${MAX} places`),hunted(),...found(),play(),g);
+    G.replaceChildren(head('Mon équipe',`${t.length} / ${MAX} places`),hunted(),...found(),...added(),play(),g);
     if(b.length)G.append(el('div',{className:'strip'},el('h2',{textContent:`PC (${b.length})`}),...b.map(mini)));
   }else if(view==='pc')G.replaceChildren(head('PC',`${b.length} en réserve`),play(),grid(b,"Vide. Les champions arrivent ici quand l'équipe est pleine."));
   else if(view==='path')G.replaceChildren(head('Trajet',LANDS[Math.min(S.path.filter(g=>g.got).length,9)]),hunted(),trip());
@@ -1436,7 +1470,7 @@ form.onsubmit=ev=>{ev.preventDefault();
   past=[];sel=null;view='team';for(let i=0;i<+f.start.value;i++)draw();
   log(`Départ avec ${S.team.map(species).join(', ')}.`);S.msg='Choisis un champion pour ta prochaine game.';link();settle();save();render();scrollTo(0,0)};
 $('sync').onclick=()=>{view='profile';sel=null;render()};
-$('undo').onclick=()=>{if(past.length){const {since,owner}=S;S=JSON.parse(past.pop());S.since??=since;S.owner??=owner;upgrade(S);sel=null;$('toasts').replaceChildren();save();render()}};
+$('undo').onclick=undo;
 $('reset').onclick=reset;$('full').onclick=full2;
 for(const b of document.querySelectorAll('[data-app]'))b.onclick=()=>{if(home||app!==b.dataset.app)openApp(b.dataset.app)};
 $('export').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));el('a',{href:u,download:`nexlocke-${app}.json`}).click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
