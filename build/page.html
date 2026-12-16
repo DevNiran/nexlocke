@@ -161,6 +161,25 @@ main{max-width:1760px;margin:auto;padding:24px 28px 40px}
 .team{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
 .card{position:relative;display:flex;flex-direction:column;width:100%;padding:0;overflow:hidden;text-align:left;background:var(--panel);border:2px solid var(--line);border-radius:6px;font:inherit;transition:transform .16s,border-color .16s}
 .card:disabled{opacity:1}
+button.spot{padding:0;border:0;background:none;min-height:0;border-radius:0;font-family:inherit;font-weight:400;font-size:inherit;color:inherit}
+button.spot:hover .hex{filter:brightness(1.2)}
+.alts{margin-bottom:14px}.alts .on{border-color:var(--gold);color:var(--gold)}
+.order button,.alt{padding:0;border:0;background:none;min-height:0;text-align:left;font:inherit;color:inherit;font-stretch:100%;letter-spacing:0;text-transform:none}
+.order button{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;width:100%;height:100%;padding:8px;border:1px solid transparent;border-radius:6px}
+.order button:hover,.order [aria-pressed=true]{border-color:var(--line);background:var(--up)}
+.order button>span{font-size:13px}.order b{margin-bottom:2px}
+.order .swap button{border-color:var(--gold)}
+.fx{margin:10px 0;padding:12px 14px;border-radius:6px;background:var(--up);font-size:14px;line-height:1.45}.fx p{margin:6px 0 0;white-space:pre-line}
+.sum{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0 0;font-size:14px}.sum span{padding:3px 9px;border-radius:4px;background:var(--up)}.sum b{margin-right:4px}
+.trio,.lack{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;font-size:14px;line-height:1.4}
+.trio>div,.lack>div,.parts>div{padding:12px;border-radius:6px;background:var(--up)}
+.trio img{width:52px;height:52px;border-radius:5px;display:block;margin-bottom:8px}.trio b{display:block;font-size:16px}.trio ul{list-style:none;margin:8px 0;padding:0;color:var(--mint)}.trio p{margin:0 0 8px}
+.alt{display:flex;gap:9px;align-items:center;width:100%;padding:7px;border-radius:5px;font-size:14px;line-height:1.3}.alt:hover{background:var(--line)}
+.alt img,.parts img,.no img{width:34px;height:34px;border-radius:4px;flex:none}.alt .soft,.parts li .soft{display:block;font-size:12px}
+.sets{display:grid;gap:6px}.sets .alt{background:var(--up);padding:9px 12px}.lack{margin-top:10px}
+.no{display:flex;gap:9px;align-items:center;margin-bottom:6px}.lack .no img{filter:grayscale(1);opacity:.6}
+.parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:10px;font-size:14px}.parts ul{list-style:none;margin:0;padding:0;display:grid;gap:7px}.parts li{display:flex;gap:9px;align-items:center;line-height:1.25}
+@media(max-width:780px){.trio,.lack{grid-template-columns:1fr}}
 button.card:hover:not(:disabled){transform:translateY(-4px)}
 .card.warn{border-color:var(--red)}
 .card[aria-pressed=true]{border-color:var(--mint);box-shadow:0 0 0 2px var(--mint)}
@@ -384,11 +403,12 @@ fieldset{border:1px solid var(--line);border-radius:6px;margin:0;padding:12px 14
 details{margin-top:10px}summary{cursor:pointer;min-height:32px}
 .locks{margin:4px 0 0;padding-left:20px;line-height:1.55}
 .prio{margin:0;padding:0;list-style:none;display:grid;gap:8px}
-.prio li{display:grid;grid-template-columns:26px auto 104px 1fr;align-items:center;gap:12px;padding:9px 12px;border-radius:6px;background:var(--up)}
+.prio li{display:grid;grid-template-columns:26px auto 128px 1fr;align-items:center;gap:12px;padding:9px 12px;border-radius:6px;background:var(--up)}
 .prio .hex{width:50px;height:57px}
 .rank{font-size:30px;color:var(--gold)}
 div.rank{font-size:15px;color:inherit}
 .who2 .c{display:block;font-size:20px;line-height:1.15}.who2 .soft{font-size:13px}
+.who2 button{min-height:32px;margin-top:6px;padding:3px 10px;font-size:15px;white-space:nowrap}
 .its2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px 10px}
 .its2>span{display:flex;gap:8px;align-items:center;font-size:14px;line-height:1.25}
 .its2 img{width:34px;height:34px;border-radius:4px}
@@ -580,7 +600,8 @@ function toast(title,text,bad){const t=el('div',{className:'toast'+(bad?' bad':'
 function kill(e,cause){e.died=S.path.length+1;e.dead=true;e.pc=false;e.cause=cause;toast(`${label(e)} est ${tft()?'éliminée':'mort'}`,cause,true)}
 const LP=100, ranked=()=>S.queue!=='normal';
 // Place sur l'échelle en LP : une division = 100, un palier = 400, puis les LP seuls à partir de Master.
-function ladder(){const q=lol?.[S.queue],t=['IRON','BRONZE','SILVER','GOLD','PLATINUM','EMERALD','DIAMOND','MASTER','GRANDMASTER','CHALLENGER'].indexOf(q?.tier);
+// TFT seul ne donne pas les LP : le dernier rang lu sert de départ, s'il est à jour. La suite attend le client LoL.
+function ladder(){const q=lol?.tft?S.lp===null&&!S.path.length&&!P?.late?.[S.queue]&&P?.account.key===lol.account?.key?P[S.queue]:null:lol?.[S.queue],t=['IRON','BRONZE','SILVER','GOLD','PLATINUM','EMERALD','DIAMOND','MASTER','GRANDMASTER','CHALLENGER'].indexOf(q?.tier);
   return t<0?null:t>6?2800+q.lp:t*400+['IV','III','II','I'].indexOf(q.division)*100+q.lp}
 function award(g){S.best=Math.max(S.best,S.lp);let t='';
   while(S.cp<Math.floor((S.best-S.lp0)/LP)){S.cp++;const n=draw();if(!n)continue;(g.got??=[]).push(n.c);
@@ -591,17 +612,19 @@ function award(g){S.best=Math.max(S.best,S.lp);let t='';
 function settle(){
   if(!S||!ranked()||!mine())return null;
   const v=ladder();if(v===null)return null;
-  if(S.lp===null){S.lp0=S.best=S.lp=v;return ''}
+  if(S.lp===null){S.lp0=S.best=S.lp=v;for(const g of S.path)if(g.lp===null)g.place=true;return ''}
   if(S.rel){const d=v-S.lp;S.lp0+=d;S.best+=d;S.lp=v;S.rel=false;return ''}
   const g=S.path.at(-1);if(!g||g.place||g.lp!==null||v===S.lp||pending())return null;
+  // Plusieurs parties jouées sans le client : leur total est compté sur la dernière.
+  for(const x of S.path){if(x!==g&&x.lp===null&&!x.place){x.lp=0;x.sum=true}delete x.wait}
   g.lp=v-S.lp;S.lp=v;return ` ${signed(g.lp)} LP.${award(g)}`;
 }
 const signed=n=>(n>0?'+':n<0?'\u2212':'')+Math.abs(n);
 function climb(step,hits){let t='';
-      const prev=S.path.at(-1);if(prev&&prev.lp===null&&!prev.place)prev.lp=0;
-      S.path.push(step);
+      const prev=S.path.at(-1);if(prev&&prev.lp===null&&!prev.place&&!prev.wait)prev.lp=0;
+      if(lol?.tft)step.wait=true;S.path.push(step);
       if(hits.lp!==undefined){if(S.lp===null){S.lp0=S.best=S.lp=0;S.rel=true}step.lp=hits.lp;S.lp+=hits.lp;t+=` ${signed(hits.lp)} LP.${award(step)}`}
-      else t+=settle()||'';
+      else t+=settle()||(!lol?.tft?'':S.lp===null?' Le compteur de LP démarre quand tu ouvres le client LoL.':' LP ajoutés quand tu ouvriras le client LoL.');
   return t}
 function hunt(killed,foes){
   const free=new Set(pool()),take=list=>{const x=[...new Set(list)].filter(id=>free.has(id)).sort();if(!x.length)return null;const id=x[Math.floor(rnd()*x.length)];free.delete(id);return id};
@@ -698,8 +721,6 @@ function autoOne(g){
     const t=squad(),own=look(g).filter(x=>t.some(e=>e.c[0]===x.id)),best=own[0];
     if(!best||best.v<.45||own[1]&&best.v-own[1].v<.15)return false;
     sel=t.find(e=>e.c[0]===best.id).id;
-    // TFT seul ne donne pas les LP : il faut les demander.
-    if(ranked()&&lol.tft){if(lpAsked!==g.id){lpAsked=g.id;view='team';render();choosePlace(g.place,g);host?.postMessage('flash')}return false}
     placed(g.place,{},g);return {};
   }
   if(!RIFT.includes(g.queue))return false;
@@ -710,7 +731,6 @@ function autoOne(g){
   settleGame(g.win?(S.hard&&g.d>=8?'winDead':'win'):'lose',e,g);return s?{s:g.id}:{};
 }
 function settleGame(kind,e,g){const ids=l=>(l||[]).map(byKey).filter(Boolean);sel=e.id;result(kind,{k:g.k,killed:ids(g.killed),foes:ids(g.foes)},g)}
-let lpAsked=0;
 function auto(){
   if(!S||S.over||frozen||renewing||document.querySelector('dialog[open]'))return;
   for(let i=0,g;i<20&&!S.over&&(g=pending())&&!S.hand?.includes(g.id);i++){
@@ -775,6 +795,7 @@ window.onLol=d=>{const pick=d.pick;delete d.pick;const raw=JSON.stringify(d);if(
   const before=S&&pending()?.id;lolRaw=raw;lol=d;known();remember();link();status();pickAlert();
   const news=settle();if(news!==null){if(news){if(alive().length)S.over=null;log(`${S.path.at(-1).c.map(name).join(' + ')} :${news}`)}save()}
   if(!S){if(view==='profile'||view==='skins'&&skinSeen!==JSON.stringify(P?.skins))render();return}
+  if(S.lp===null&&lol.tft&&ranked()&&settle()!==null)save();
   auto();
   if(pending()&&pending().id!==before&&!document.querySelector('dialog[open]')){host?.postMessage('flash');toast('Partie détectée',`Valide le résultat dans l'onglet ${tft()?'Compos':'Équipe'}.`);if(!sel&&!$('edit').open&&!$('sheet').open)view='team'}
   if(view!=='stats'&&!(view==='skins'&&skinSeen===JSON.stringify(P?.skins))&&!(view==='path'&&tripKey()===tripShown&&document.querySelector('.map')))render()};
@@ -804,18 +825,11 @@ function tally(){
   }
   P.rseen=[...seen].slice(-60);
 }
-const RANKS=['IRON','BRONZE','SILVER','GOLD','PLATINUM','EMERALD','DIAMOND','MASTER','GRANDMASTER','CHALLENGER'];
 function rankT(title,k){
   const q=P[k],late=P.late?.[k]||0,n=q?q.w+q.l:0,b=rankBox(title,q),d=b.lastChild;
   if(n){if(d.children.length>2)d.lastChild.remove();d.append(el('span',{className:'soft',textContent:`${many(n,'partie')}, ${q.w} fois premier`}))}
-  if(late)d.append(el('span',{className:'soft late',textContent:late>1?`LP d'avant tes ${late} dernières parties`:"LP d'avant ta dernière partie"}),btn('Mettre à jour mes LP',()=>askRank(title,k)));
+  if(late)d.append(el('span',{className:'soft late',textContent:'LP mis à jour dès que tu ouvres le client LoL'}));
   return b}
-function askRank(title,k){
-  const F=$('editF'),q=P[k],t=picker('Rang',RANKS.map((r,i)=>[r,TIERS[i][0]])),v=picker('Division',['IV','III','II','I'].map(x=>[x,x])),n=el('input',{type:'number',min:0,value:q?.lp||0,required:true}),dv=el('label',{},'Division',v);
-  t.value=RANKS.includes(q?.tier)?q.tier:'IRON';v.value=['IV','III','II','I'].includes(q?.division)?q.division:'IV';
-  const fit=()=>{const top=RANKS.indexOf(t.value)>6;dv.hidden=top;n.max=top?5000:100};t.onchange=fit;fit();
-  F.replaceChildren(el('h2',{id:'editT',textContent:title}),el('p',{className:'soft',textContent:'Recopie ton rang affiché dans TFT. Il se remplit tout seul quand tu ouvres le client LoL.'}),el('label',{},'Rang',t),dv,el('label',{},'LP',n),el('div',{className:'row'},el('button',{className:'go',textContent:'Enregistrer'}),btn('Fermer',()=>$('edit').close())));
-  F.onsubmit=ev=>{ev.preventDefault();$('edit').close();P[k]={...P[k],tier:t.value,division:RANKS.indexOf(t.value)>6?'I':v.value,lp:+n.value};P.late={...P.late,[k]:0};store.set(KEY+'-profile',P);render()};$('edit').showModal()}
 // ---------- Skins possédés ----------
 const owned=id=>(P?.skins||[]).filter(s=>Math.floor(s[0]/1000)===champs[id]?.k).map(s=>({id,num:s[0]%1000,n:s[1]}));
 const ownSkin=id=>{const l=owned(id);return l.length?l[(S?S.seed>>>0:0)%l.length].num:0};
@@ -892,6 +906,25 @@ function stats(){
   for(const o of s.options)o.textContent=o.textContent.replace('pV','PV');
   fill();out.push(el('h2',{className:'sec',textContent:'Tous les champions'}),el('div',{className:'find'},q,r,s),count,list,el('p',{className:'soft src',textContent:`Rôles, runes et sorts : conseils de Riot${riotInfo?`, lus dans ton client le ${new Date(riotInfo.at+'T12:00').toLocaleDateString('fr-FR')} (patch ${riotInfo.patch})`:''}. Objets : choisis par Nexlocke, vérifiés avec le patch ${patchOf(DATA.ver)}.`}));return out}
 
+// ---------- Stats des objets et builds de rechange ----------
+const readStat=s=>{const m=s.match(/^\+?([\d.,]+)\s*(%?)\s*(?:de (?!base)|d')?(.+)$/);return m&&{v:+m[1].replace(',','.'),u:m[2],n:m[3].trim()}};
+const sayStat=({v,u,n})=>`+${v.toLocaleString('fr-FR',{maximumFractionDigits:1})}${u?/^[aeiouéè]/i.test(n)?" % d'":' % de ':' '}${n}`;
+// Additionne les stats de plusieurs objets.
+function total(lists){const m=new Map();for(const s of lists.flat()){const x=readStat(s);if(!x||!x.v)continue;const k=x.u+x.n,o=m.get(k);o?o.v+=x.v:m.set(k,x)}return [...m.values()]}
+const totals=(lists,...more)=>el('p',{className:'sum'},el('b',{textContent:'Le build donne'}),...[...total(lists).map(sayStat),...more].map(t=>el('span',{textContent:t})));
+function itemInfo(i){const x=DATA.info[i];if(!x)return {gold:0,stats:[],fx:[]};
+  const [,s='',rest='']=x[1].match(/<stats>(.*?)<\/stats>(.*)$/s)||[],say=h=>plain(h).replace(/\s*\(0 sec\)/g,'').replace(/(^|\s)\+?0%? (?:pts de |d'|de )?/g,'$1un bonus de ').replace(/ pendant (?:un bonus de|25000) sec/g,'').replace(' (0)','').replace(/(un bonus de [^.]*?) bonus(?=[ .])/g,'$1').replace(/ bonus de ([aeiouéè])/gi," bonus d'$1").trim();
+  return {gold:x[0],stats:s.split('<br>').map(plain).filter(t=>readStat(t)?.v),fx:rest.replace(/<active>PROPRIÉTÉ ACTIVE<\/active>/g,'').split(/(?=<(?:passive|active)>)/).map(h=>{const m=h.match(/<(passive|active)>(.*?)<\/\1>(.*)$/s);return m&&[plain(m[2]),say(m[3]).replace(/^\((\d[^)]*)\)\s*/,''),m[1]==='active']}).filter(q=>q&&q[1])}}
+function gear(b){
+  const box=el('div',{className:'gear'}),alts=[['Conseillé',b.i],...(DATA.alt[b.a]||[]).filter(([,l])=>l.every(i=>DATA.items[i]&&!DATA.gone?.has(i)))];
+  const draw=(n,pick)=>{const [t,l]=alts[n],info=l.map(itemInfo),out=b.i.filter(i=>!l.includes(i)),p=pick&&itemInfo(pick),move=(a,o)=>{draw(...a);box.querySelectorAll(o)[o==='.alts button'?a[0]:l.indexOf(a[1])]?.focus({preventScroll:true})};
+    box.replaceChildren(
+      ...(alts.length>1?[el('div',{className:'row alts'},...alts.map(([x],i)=>{const q=btn(x,()=>move([i],'.alts button'),i===n?'on':'');q.setAttribute('aria-pressed',i===n);return q}))]:[]),
+      el('ol',{className:'order'},...l.map((i,j)=>el('li',{className:b.i.includes(i)?'':'swap'},(()=>{const q=el('button',{type:'button',onclick:()=>move([n,pick===i?0:i],'.order button')},itemIcon(i),el('b',{textContent:DATA.items[i]}),el('span',{className:'soft',textContent:`${info[j].gold.toLocaleString('fr-FR')} PO`}),...info[j].stats.map(s=>el('span',{textContent:sayStat(readStat(s))})));q.setAttribute('aria-pressed',pick===i);return q})()))),
+      ...(n&&out.length?[el('p',{className:'soft',textContent:`Remplace ${and(out.map(i=>DATA.items[i]))} du build conseillé.`})]:[]),
+      ...(p?[el('div',{className:'fx'},el('b',{textContent:DATA.items[pick]}),...(p.fx.length?p.fx.map(([a,s,on])=>el('p',{},el('b',{textContent:`${a}${on?' (à activer)':''} : `}),s)):[el('p',{className:'soft',textContent:"Cet objet donne seulement des stats, sans effet spécial."})]))]:[el('p',{className:'soft',textContent:'Clique sur un objet pour lire son effet.'})]),
+      totals(info.map(x=>x.stats),`${info.reduce((s,x)=>s+x.gold,0).toLocaleString('fr-FR')} PO au total`))};
+  draw(0);return box}
 const plain=h=>new DOMParser().parseFromString(h.replace(/<br\s*\/?>/gi,' '),'text/html').body.textContent.replace(/\s+/g,' ').trim();
 function sheet(id,role){
   const D=$('sheet'),d=DATA.champs[id],s=champs[id].s,m=masteryOf(id),e=S?.team.find(x=>x.c.includes(id)),body=el('div',{className:'body'});
@@ -900,7 +933,7 @@ function sheet(id,role){
     const rune=(x,big)=>runes[x]?el('li',{className:big?'key':''},el('img',{alt:'',src:`${DD}/cdn/img/${runes[x].i}`}),runes[x].n):'';
     const tabs=rolesOf(id).length>1?[el('div',{className:'row roles'},...rolesOf(id).map(x=>{const n=btn(ROLES[x.r],()=>show(x.r),x.r===b.r?'on':'');n.setAttribute('aria-pressed',x.r===b.r);return n}))]:[];
     build.replaceChildren(...tabs,el('h3',{textContent:`${ROLES[b.r]}, ${b.b}`}),
-      el('ol',{className:'order'},...b.i.map(i=>el('li',{},itemIcon(i),el('span',{textContent:DATA.items[i]})))),
+      gear(b),
       ...(b.r==='UTILITY'?[el('p',{className:'soft',textContent:"Garde une place pour l'objet de soutien."})]:[]),
       el('div',{className:'runes'},el('div',{},c(runes[b.p]?.n||'Runes principales'),el('ul',{},...b.k.slice(0,4).map((x,i)=>rune(x,!i)))),el('div',{},c(runes[b.s]?.n||'Runes secondaires'),el('ul',{},...b.k.slice(4,6).map(x=>rune(x)))),
         el('div',{},c('Fragments'),el('ul',{},...b.k.slice(6).map(x=>el('li',{textContent:SHARDS[x]||'Fragment'})))),
@@ -1065,7 +1098,7 @@ function trip(){
   tripSeen=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('on',e.isIntersecting)),{rootMargin:'700px 0px'});
   HS.forEach((H,k)=>{const d=el('div',{className:'layer',innerHTML:layer(k,H)});d.setAttribute('aria-hidden','true');d.style.cssText=`top:${tops[k]}px;height:${H}px;z-index:${last-k+1}`;map.append(d);tripSeen.observe(d)});
   const put=(x,y,cls,...kids)=>{const b=el('div',{className:'spot '+cls},el('div',{className:'pop'},...kids));b.style.left=x+'%';b.style.top=y+'px';map.append(b);spots.push([y,b]);return b};
-  const pts5=g=>ranked()?score0(g):`${g.pts} point${g.pts>1?'s':''}`,score0=g=>g.place?'placement':ranked()?(g.lp===null?'LP en attente':`${signed(g.lp)} LP`):`${g.k} kill${g.k>1?'s':''}`;
+  const pts5=g=>ranked()?score0(g):`${g.pts} point${g.pts>1?'s':''}`,score0=g=>g.place?'placement':ranked()?(g.sum?'LP comptés ensuite':g.lp===null?'LP en attente':`${signed(g.lp)} LP`):`${g.k} kill${g.k>1?'s':''}`;
   const res=g=>el('span',{className:g.w?'w':'l',textContent:g.p?`${nth(g.p)}, ${pts5(g)}`:`${g.w?'Victoire':'Défaite'}, ${score0(g)}`});
   const pts=[[50,T]];let now=0,pin=null;
   HS.forEach((H,k)=>{const top=tops[k],games=stages[k]||[];
@@ -1140,11 +1173,41 @@ function boardBox(x){
     box.replaceChildren(el('h3',{textContent:'Plateau par niveau'}),
       el('div',{className:'lvs'},...x.b.map(([l],i)=>{const b=btn(`Niv. ${l.length>1?`${l[0]}-${l.at(-1)}`:l[0]}`,()=>{draw(i);box.querySelectorAll('.lvs button')[i].focus({preventScroll:true})});b.setAttribute('aria-pressed',i===n);if(l.includes(x.lvl))b.classList.add('key');return b})),
       el('p',{className:'soft',textContent:`${ls.map(l=>`Niveau ${l} : ${when(x,l)}`).join('. ')}.${ls.includes(x.lvl)?` C'est le niveau clé de cette compo.`:''}`}),
-      el('div',{className:'field'},el('span',{className:'side',textContent:'Ennemis'}),...[0,1,2,3].map(r=>el('div',{className:'line'},...cells.slice(r*7,r*7+7).map(k=>{const h=k?hex(k,main.has(k)?'main':''):el('span',{className:'hex none'});if(!k)return h;const d=el('span',{className:'spot',title:nm(k)},h,el('span',{className:'un',textContent:nm(k)}));return d}))),el('span',{className:'side',textContent:'Toi'})),
+      el('div',{className:'field'},el('span',{className:'side',textContent:'Ennemis'}),...[0,1,2,3].map(r=>el('div',{className:'line'},...cells.slice(r*7,r*7+7).map(k=>{const h=k?hex(k,main.has(k)?'main':''):el('span',{className:'hex none'});if(!k)return h;const d=el('button',{type:'button',className:'spot',title:`Objets et stats de ${nm(k)}`,onclick:()=>unitSheet(k,x)},h,el('span',{className:'un',textContent:nm(k)}));return d}))),el('span',{className:'side',textContent:'Toi'})),
       ...(locked.length?[el('details',{},el('summary',{textContent:`À débloquer (${locked.length})`}),el('ul',{className:'locks'},...locked.map(k=>el('li',{},el('b',{textContent:nm(k)}),` : ${TFT.ch[k][4]?`dès le niveau ${TFT.ch[k][4]}. `:''}${TFT.ch[k][5]}`))))]:[]))};
   const key=x.b.findIndex(b=>b[0].includes(x.lvl));draw(shown.id===x.id?shown.n:key<0?x.b.length-1:key);return box}
+// Builds relevés dans les compos de la méta pour un champion, du plus courant au plus rare.
+function unitBuilds(k){const m=new Map();
+  for(const x of TFT.comps){const u=x.u.find(u=>u[0]===k&&u[3].length);if(!u)continue;const q=[...u[3]].sort().join(),o=m.get(q)||m.set(q,{i:u[3],by:[]}).get(q);o.by.push(x)}
+  return [...m.values()].sort((a,b)=>b.by.length-a.by.length)}
+function unitSheet(k,x){
+  const D=$('sheet'),from=D.open&&x,all=unitBuilds(k),[hp,ar,mr,ad,as,range,m0,m1,sp,what]=TFT.cs[k],own=x?.u.find(u=>u[0]===k&&u[3].length)?.[3],base=own||all[0]?.i,n=all.reduce((s,b)=>s+b.by.length,0);
+  const uses=q=>all.reduce((s,b)=>s+(b.i.includes(q)?b.by.length:0),0),seen=[...new Set(all.flatMap(b=>b.i))].sort((a,b)=>uses(b)-uses(a));
+  // Un champion à dégâts magiques ne reçoit pas d'objet purement physique, et l'inverse.
+  const is=t=>seen.some(q=>TFT.ty[t].includes(q)),fits=q=>seen.includes(q)||!(is('ap')&&!is('ad')&&TFT.ty.ad.includes(q)||is('ad')&&!is('ap')&&TFT.ty.ap.includes(q));
+  const spare=q=>(TFT.sw[q]||[]).filter(fits).sort((a,b)=>uses(b)-uses(a)),pool=[...new Set([...seen,...seen.flatMap(spare)])].filter(q=>!/mblem/i.test(q));
+  const ico=q=>el('img',{src:RI('item',TFT.it[q][1]),alt:'',loading:'lazy'}),say=s=>readStat(s)?sayStat(readStat(s)):s;
+  const body=el('div',{className:'body'}),pickB=(q,fn,...more)=>el('button',{type:'button',className:'alt',onclick:fn},ico(q),el('span',{},el('b',{textContent:TFT.it[q][0]}),el('span',{className:'soft',textContent:TFT.it[q][2]}),...more));
+  const draw=cur=>{const same=(a,b)=>[...a].sort().join()===[...b].sort().join(),mine=same(cur,base),go=l=>{draw(l);body.querySelector('h2').scrollIntoView({block:'nearest'});body.querySelector('h2').focus({preventScroll:true})};
+    const missing=cur.some(q=>TFT.it[q][4].some(s=>!readStat(s))||/mblem/i.test(q));
+    body.replaceChildren(
+      el('section',{},el('h2',{tabIndex:-1,textContent:mine?own?`Build conseillé dans ${COMP[x.id].n}`:'Build le plus courant':'Build de rechange'}),
+        el('div',{className:'trio'},...cur.map(q=>{const [t,,r,,st,fx]=TFT.it[q],c0=uses(q);return el('div',{},ico(q),el('b',{textContent:t}),el('span',{className:'soft',textContent:r}),el('ul',{},...st.map(s=>el('li',{textContent:say(s)}))),el('p',{textContent:fx}),el('span',{className:'soft',textContent:c0?`Porté dans ${c0} de ses ${many(n,'compo')}`:'Remplaçant proposé par Nexlocke'}))})),
+        totals(cur.map(q=>TFT.it[q][4])),
+        ...(missing?[el('p',{className:'soft',textContent:'Le total ne compte pas les stats affichées sans chiffre ni celles des emblèmes : elles ne sont pas confirmées pour ce set.'})]:[]),
+        ...(mine?[]:[el('div',{className:'row'},btn('Revenir au build de départ',()=>go(base)))])),
+      ...(all.length>1?[el('section',{},el('h2',{textContent:'Ses autres builds'}),el('div',{className:'sets'},...all.filter(b=>!same(b.i,cur)).map(b=>el('button',{type:'button',className:'alt',onclick:()=>go(b.i)},...b.i.map(ico),el('span',{},el('b',{textContent:b.i.map(q=>TFT.it[q][0]).join(', ')}),el('span',{className:'soft',textContent:b.by.length>2?`${b.by.length} compos, dont ${b.by[0].n}`:and(b.by.map(y=>y.n))}))))))]:[]),
+      el('section',{},el('h2',{textContent:"S'il te manque un objet"}),el('p',{className:'soft',textContent:'Clique sur un remplaçant pour voir le build avec lui.'}),el('div',{className:'lack'},...cur.map((q,i)=>{const l=spare(q).filter(z=>!cur.includes(z)).slice(0,3);return el('div',{},el('div',{className:'no'},ico(q),el('span',{},'Sans ',el('b',{textContent:TFT.it[q][0]}))),...(l.length?l.map(z=>pickB(z,()=>go(cur.with(i,z)))):[el('p',{className:'soft',textContent:/mblem/i.test(q)?"L'emblème sert à activer une synergie : sans lui, prends un objet de la liste ci-dessous.":/Thiefs/.test(q)?'Cet objet prend les 3 places. Sans lui, garde tes objets pour un autre porteur.':'Pas de remplaçant proche.'})]))}))),
+      ...(pool.length<3?[]:[el('section',{},el('h2',{textContent:'Selon les composants que tu as'}),el('p',{className:'soft',textContent:`Les objets qui vont à ${nm(k)} pour chaque composant, du plus courant au moins courant.`}),
+        el('div',{className:'parts'},...Object.entries(TFT.cp).map(([z,[t,im]])=>{const l=pool.filter(q=>TFT.it[q][3].includes(z)).slice(0,3);return l.length?el('div',{},el('div',{className:'no'},el('img',{src:RI('item',im),alt:'',loading:'lazy'}),el('b',{textContent:t})),el('ul',{},...l.map(q=>{const o=TFT.it[q][3].find((w,i,a)=>a.indexOf(z)!==i);return el('li',{},ico(q),el('span',{},TFT.it[q][0],el('span',{className:'soft',textContent:`avec ${TFT.cp[o][0]}`})))}))):''})))]),
+      stats())};
+  const stats=()=>el('section',{},el('h2',{textContent:'Stats de base'}),facts([['PV',hp],['Armure',ar],['Résistance magique',mr],['Attaque',ad],["Vitesse d'attaque",num(as)],['Portée',range],['Mana',m1?`${m0} / ${m1}`:'Aucun']]),...(what?[el('div',{className:'fx'},el('b',{textContent:sp}),el('p',{textContent:what}))]:[]),el('p',{className:'soft src',textContent:"À 1 étoile. Builds relevés dans les compos de la méta. Les remplaçants sont choisis par Nexlocke, ce ne sont pas des taux de victoire. Stats des objets : données du jeu corrigées avec les notes de Riot jusqu'au patch 19.2."}));
+  const band=el('div',{className:'band'},el('div',{},el('h2',{id:'sheetT',textContent:nm(k)}),el('p',{textContent:[TFT.ch[k][1]?`Coûte ${TFT.ch[k][1]} PO`:'',n?many(n,'compo')+' avec des objets':''].filter(Boolean).join(', ')})),from?btn('Retour à la compo',()=>openComp(x.id)):btn('Fermer',()=>D.close()));
+  band.style.backgroundImage=`linear-gradient(90deg,#0a0f24f2,#0a0f2466),url("${RI('champion',TFT.ch[k][3])}")`;
+  if(base)draw(base);else body.append(el('p',{className:'soft',textContent:`${nm(k)} ne porte pas d'objets dans les compos de la méta : garde-les pour tes porteurs.`}),stats());
+  D.replaceChildren(band,body);if(!D.open)D.showModal();D.scrollTop=0}
 function itemBox(x){const star=k=>x.u.find(u=>u[0]===k);
-  return el('section',{},el('h3',{textContent:'Ordre des objets'}),el('p',{className:'soft',textContent:'Remplis d\'abord le premier champion, puis descends.'}),el('ol',{className:'prio'},...x.ip.map(([k,r],i)=>{const u=star(k);return el('li',{},c(i+1,'rank'),hex(k),el('div',{className:'who2'},c(nm(k)),el('span',{className:'soft',textContent:[r==='carry'?'Porteur':r==='tank'?'Tank':'',`${u[1]} étoile${u[1]>1?'s':''}`].filter(Boolean).join(', ')})),el('div',{className:'its2'},...u[3].map(q=>el('span',{title:TFT.it[q][2]},el('img',{src:RI('item',TFT.it[q][1]),alt:'',loading:'lazy'}),el('span',{},TFT.it[q][0],el('span',{className:'soft',textContent:TFT.it[q][2]}))))))})))}
+  return el('section',{},el('h3',{textContent:'Ordre des objets'}),el('p',{className:'soft',textContent:'Remplis d\'abord le premier champion, puis descends. Il te manque un objet ? Ouvre ses builds.'}),el('ol',{className:'prio'},...x.ip.map(([k,r],i)=>{const u=star(k);return el('li',{},c(i+1,'rank'),hex(k),el('div',{className:'who2'},c(nm(k)),el('span',{className:'soft',textContent:[r==='carry'?'Porteur':r==='tank'?'Tank':'',`${u[1]} étoile${u[1]>1?'s':''}`].filter(Boolean).join(', ')}),btn('Voir ses builds',()=>unitSheet(k,x))),el('div',{className:'its2'},...u[3].map(q=>el('span',{title:TFT.it[q][2]},el('img',{src:RI('item',TFT.it[q][1]),alt:'',loading:'lazy'}),el('span',{},TFT.it[q][0],el('span',{className:'soft',textContent:TFT.it[q][2]}))))))})))}
 
 // Compos les plus proches du plateau final, de 0 à 1. Les unités centrales pèsent plus.
 function look(g){const has=new Set(g.units.map(u=>u[0]));
@@ -1168,7 +1231,7 @@ function placed(place,hits={},game){
     log(t);
   });
 }
-function choosePlace(p,g){if(!ranked())return placed(p,{},g);
+function choosePlace(p,g){if(!ranked()||lol?.open&&mine())return placed(p,{},g);
   const F=$('editF'),n=el('input',{type:'number',min:-150,max:150,value:p<=4?[40,30,20,10][p-1]:-10*(p-3),required:true});
   F.replaceChildren(el('h2',{id:'editT',textContent:nth(p)}),el('label',{},'LP gagnés (ou perdus, avec un moins)',n),el('div',{className:'row'},el('button',{className:'go',textContent:'Valider'}),btn('Fermer',()=>$('edit').close())));
   F.onsubmit=ev=>{ev.preventDefault();$('edit').close();placed(p,{lp:+n.value},g)};$('edit').showModal()}
@@ -1182,7 +1245,7 @@ function foundT(){
   if(!t.length)return banner(`${nth(g.place)} détectée. Remets d'abord une compo dans ton équipe.`,skip);
   const near=look(g),own=near.filter(x=>t.some(e=>e.c[0]===x.id)),best=own[0],sure=best.v>=.45;
   const s=picker('Compo jouée',t.map(e=>[e.id,label(e)]));s.value=t.find(e=>e.c[0]===best.id).id;
-  const ok=btn('Valider',()=>{sel=+s.value;lol.tft?choosePlace(g.place,g):placed(g.place,{},g)},g.place<=safeAt()?'go':'lose');
+  const ok=btn('Valider',()=>{sel=+s.value;placed(g.place,{},g)},g.place<=safeAt()?'go':'lose');
   return banner(sure?`${nth(g.place)} détectée avec ${name(best.id)}.`:`${nth(g.place)} détectée, mais ce plateau ne ressemble à aucune de tes compos${near[0].v>=.45?` (plutôt ${name(near[0].id)})`:''}. Laquelle visais-tu ?`,s,ok,skip)}
 
 function detail(id,e,id2){
@@ -1229,7 +1292,7 @@ function metaList(){
   q.oninput=t.onchange=draw;draw();
   return [el('div',{className:'top'},el('h1',{textContent:'Méta'}),c(`Set ${TFT.set}, patch ${TFT.patch}`,'pill')),...(patchOf(ver)!==patchOf(TFT.ver)?[el('p',{className:'stale',textContent:`Un patch est sorti depuis ces statistiques du ${new Date(TFT.date).toLocaleDateString('fr-FR')}. Les compos ont pu changer de niveau.`})]:[]),el('div',{className:'find'},q,t),out,
     el('p',{className:'soft src',textContent:`${TFT.comps.length} compos, ${TFT.games.toLocaleString('fr-FR')} parties analysées, Platine et plus. Statistiques OP.GG du ${new Date(TFT.date).toLocaleDateString('fr-FR')}, changements du patch 19.2 lus dans les notes de Riot. Cases et premiers plateaux : guides TFT Academy. Les plateaux des niveaux intermédiaires sont calculés par l’app selon les synergies : adapte-les à ce que tu trouves.`})]}
-function openComp(id){const d=$('sheet');d.replaceChildren(el('div',{className:'show solo'},...detail(id,null,'sheetT'),el('div',{className:'row'},btn('Fermer',()=>d.close()))));d.showModal()}
+function openComp(id){const d=$('sheet');d.replaceChildren(el('div',{className:'show solo'},...detail(id,null,'sheetT'),el('div',{className:'row'},btn('Fermer',()=>d.close()))));if(!d.open)d.showModal();d.scrollTop=0}
 
 function setupT(){
   const F=el('form',{className:'setupT'}),check=(n,on,a,b)=>el('label',{className:'check'},el('input',{type:'checkbox',name:n,checked:on}),el('span',{},a,el('br'),el('span',{className:'soft',textContent:b})));
@@ -1405,20 +1468,20 @@ window.onRiot=d=>{riotInfo={patch:patchOf(d.patch),at:d.at};
     if(mine){for(const r of mine.roles){const l=n.roles[r.r],g=l&&(l.find(q=>q.k[0]===r.k[0])||l[0]);if(g)Object.assign(r,{p:g.p,s:g.s,k:g.k,sp:g.sp})}if(n.play)mine.play=n.play;continue}
     // Nouveau champion : runes de Riot, objets du champion qui lui ressemble le plus dans le même rôle.
     const far=o=>Object.keys(n.play||{}).reduce((s,k)=>s+Math.abs((o.play?.[k]||0)-n.play[k]),0);
-    const roles=Object.entries(n.roles).flatMap(([r,l])=>{const twin=Object.entries(DATA.champs).filter(([,o])=>!o.fresh&&o.dmg===n.dmg&&o.roles.some(q=>q.r===r)).sort((a,b)=>far(a[1])-far(b[1]))[0];if(!twin)return [];const t=twin[1].roles.find(q=>q.r===r),g=l[0];return [{r,b:`${t.b}, comme ${name(twin[0])}`,i:[...t.i],p:g.p,s:g.s,k:g.k,sp:g.sp}]});
+    const roles=Object.entries(n.roles).flatMap(([r,l])=>{const twin=Object.entries(DATA.champs).filter(([,o])=>!o.fresh&&o.dmg===n.dmg&&o.roles.some(q=>q.r===r)).sort((a,b)=>far(a[1])-far(b[1]))[0];if(!twin)return [];const t=twin[1].roles.find(q=>q.r===r),g=l[0];return [{r,a:t.a,b:`${t.b}, comme ${name(twin[0])}`,i:[...t.i],p:g.p,s:g.s,k:g.k,sp:g.sp}]});
     if(roles.length)DATA.champs[id]={roles,play:n.play,dmg:n.dmg,diff:n.diff,fresh:true}}
   if(!home&&S&&!tft()&&!document.querySelector('dialog[open]')&&['team','pc'].includes(view))render()};
 async function freshItems(){
   if(patchOf(ver)===patchOf(DATA.ver))return;
   let t=store.get(KEY+'-items');
-  if(t?.ver!==ver)try{const r=await fetch(`${DD}/cdn/${ver}/data/fr_FR/item.json`);if(!r.ok)throw 0;const d=(await r.json()).data;
-    t={ver,n:Object.fromEntries(Object.entries(d).filter(([,x])=>x.maps?.['11']&&x.gold?.purchasable&&!x.requiredChampion).map(([k,x])=>[k,x.name]))};if(Object.keys(t.n).length<80)throw 0;store.set(KEY+'-items',t)}catch{return}
+  if(t?.ver!==ver||!t.d)try{const r=await fetch(`${DD}/cdn/${ver}/data/fr_FR/item.json`);if(!r.ok)throw 0;const d=(await r.json()).data;
+    t={ver,n:Object.fromEntries(Object.entries(d).filter(([,x])=>x.maps?.['11']&&x.gold?.purchasable&&!x.requiredChampion).map(([k,x])=>[k,x.name]))};t.d=Object.fromEntries(Object.keys(DATA.info).filter(k=>t.n[k]).map(k=>[k,[d[k].gold.total,d[k].description]]));if(Object.keys(t.n).length<80)throw 0;store.set(KEY+'-items',t)}catch{return}
   const all=Object.values(DATA.champs).flatMap(x=>x.roles),pairs=new Set(all.flatMap(r=>r.i.flatMap(a=>r.i.map(b=>a+'-'+b)))),count={};
   for(const r of all)for(const i of r.i)(count[r.b]??={})[i]=(count[r.b][i]||0)+1;
   // Objet retiré du jeu : on prend le plus courant du même style, seulement s'il va déjà avec les autres dans un vrai build.
   for(const r of all){const gone=r.i.filter(i=>!t.n[i]);if(!gone.length)continue;r.i=r.i.filter(i=>t.n[i]);
     for(const _ of gone){const x=Object.entries(count[r.b]).sort((a,b)=>b[1]-a[1]).map(([i])=>+i).find(i=>t.n[i]&&!r.i.includes(i)&&r.i.every(j=>pairs.has(i+'-'+j)));if(x)r.i.push(x)}}
-  Object.assign(DATA.items,t.n);DATA.ver=ver;
+  DATA.gone=new Set(Object.keys(DATA.items).filter(i=>!t.n[i]).map(Number));Object.assign(DATA.items,t.n);Object.assign(DATA.info,t.d);DATA.ver=ver;
 }
 // Mise à jour : on attend que rien ne soit en cours de saisie, puis l'app se relance au même endroit.
 let renewing=false;
