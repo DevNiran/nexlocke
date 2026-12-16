@@ -137,4 +137,4 @@ open('docs/style.css', 'w', encoding='utf-8', newline='\n').write(CSS.lstrip())
 open('docs/icone.svg', 'w', encoding='utf-8', newline='\n').write(LOGO.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))
 open('docs/.nojekyll', 'w').close()
 for f in ('docs/riot.txt', *(f'docs/{x}/riot.txt' for x in CHECKED)):  # Preuve demandée par Riot que le site est à nous.
-    open(f, 'w', newline='').write('ee9d714d-7e94-409d-b78c-95e725c860f0')
+    open(f, 'w', newline='').write('3775f144-9dbc-49f2-923e-6b673439b19b' if '/tft' in f else 'ee9d714d-7e94-409d-b78c-95e725c860f0')  # Un code par produit : TFT, puis LoL.
