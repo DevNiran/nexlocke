@@ -229,6 +229,8 @@ class Shell : Form {
       web.WebMessageReceived += (s, e) => { string k = e.TryGetWebMessageAsString(); if (k == "full") Full(!full); else if (k == "leave") Full(false); else if (k == "restart") Renew(); else if (k == "flash") Flash(); else if (k != null) { string answer = vault.Handle(k); if (answer != null) web.PostWebMessageAsString(answer); } };
       web.NavigationCompleted += (s, e) => { if (full) web.PostWebMessageAsString("full"); };
       web.Navigate(page);
+      // Windows ralentit les minuteurs d'une page cachée derrière le jeu : on la prévient directement.
+      lcu.Changed = () => { try { BeginInvoke((Action)(() => web.PostWebMessageAsString("lol"))); } catch (InvalidOperationException) { } };
       Thread t = new Thread(() => { while (true) { try { lcu.Poll(); } catch (Exception) { lcu.Closed(); } Thread.Sleep(lcu.Fast ? 1000 : 3000); } });
       t.IsBackground = true; t.Start();
       Thread o = new Thread(() => { while (true) { Thread.Sleep(5000); try { Online.Check(); } catch (Exception) { } Thread.Sleep(TimeSpan.FromHours(3)); } }); // pas d'internet : on réessaiera

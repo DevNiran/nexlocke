@@ -739,7 +739,7 @@ window.onLol=d=>{const pick=d.pick;delete d.pick;const raw=JSON.stringify(d);if(
   const before=S&&pending()?.id;lolRaw=raw;lol=d;known();remember();link();status();pickAlert();
   const news=settle();if(news!==null){if(news){if(alive().length)S.over=null;log(`${S.path.at(-1).c.map(name).join(' + ')} :${news}`)}save()}
   if(!S){if(view==='profile'||view==='skins'&&skinSeen!==JSON.stringify(P?.skins))render();return}
-  if(pending()&&pending().id!==before){toast('Partie détectée',`Valide le résultat dans l'onglet ${tft()?'Compos':'Équipe'}.`);if(!sel&&!$('edit').open&&!$('sheet').open)view='team'}
+  if(pending()&&pending().id!==before){host?.postMessage('flash');toast('Partie détectée',`Valide le résultat dans l'onglet ${tft()?'Compos':'Équipe'}.`);if(!sel&&!$('edit').open&&!$('sheet').open)view='team'}
   if(view!=='stats'&&!(view==='skins'&&skinSeen===JSON.stringify(P?.skins))&&!(view==='path'&&tripKey()===tripShown&&document.querySelector('.map')))render()};
 // TFT ouvert seul ne donne ni le niveau, ni le rang, ni les skins : on reprend ceux du profil gardé.
 function known(){const a=lol.tft&&lol.account;if(a&&P?.account.key===a.key)lol.account={...P.account,...a}}
@@ -856,7 +856,8 @@ function sheet(id,role){
   body.append(el('section',{},el('h2',{textContent:'Build conseillé'}),build),el('div',{className:'cols'},el('section',{},el('h2',{textContent:'Profil'}),meters(id),table),el('section',{},el('h2',{textContent:'Compétences'}),skills)));
   D.replaceChildren(band,body);if(!D.open)D.showModal();D.scrollTop=0}
 $('sheet').onclick=ev=>{if(ev.target===$('sheet'))$('sheet').close()};
-function readLol(){const s=el('script',{src:`lol.js?${Date.now()}`});s.onload=()=>{s.remove();setTimeout(readLol,lol?.phase==='ChampSelect'?700:2000)};s.onerror=()=>{s.remove();if(lol)setTimeout(readLol,lol?.phase==='ChampSelect'?700:2000)};document.head.append(s)}
+let lolTimer;
+function readLol(){clearTimeout(lolTimer);const s=el('script',{src:`lol.js?${Date.now()}`}),next=()=>{s.remove();clearTimeout(lolTimer);if(lol)lolTimer=setTimeout(readLol,lol.phase==='ChampSelect'?700:2000)};s.onload=s.onerror=next;document.head.append(s)}
 
 function progress(){
   if(tft()&&!ranked())return {n:S.kills,max:goal(),text:`${S.kills} / ${goal()} points`,left:`Encore ${goal()-S.kills} point${goal()-S.kills>1?'s':''}`};
@@ -1300,7 +1301,7 @@ const host=window.chrome?.webview;
 const full2=()=>{if(host)host.postMessage('full');else if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen()};
 const fullText=on=>$('full').textContent=on?'Quitter le plein écran':'Plein écran';
 host?.addEventListener('message',e=>{const d=e.data,i=d.indexOf('|'),v=i<0?d:d.slice(0,i),x=d.slice(i+1);
-  if(v==='update')renew();else if(v==='riot')readRiot();else if(v==='copies')gotCopies(JSON.parse(x));else if(v==='copy')gotCopy(x);else if(v==='kept')putBack();else if(v==='copyfail'){if(x!=='save'&&x!=='copies')toast('Copie illisible',"Rien n'a été changé.",true)}else if(v==='full'||v==='window')fullText(v==='full')});
+  if(v==='update')renew();else if(v==='riot')readRiot();else if(v==='lol'){if(lol)readLol()}else if(v==='copies')gotCopies(JSON.parse(x));else if(v==='copy')gotCopy(x);else if(v==='kept')putBack();else if(v==='copyfail'){if(x!=='save'&&x!=='copies')toast('Copie illisible',"Rien n'a été changé.",true)}else if(v==='full'||v==='window')fullText(v==='full')});
 
 // ---------- Copies de secours ----------
 let copies=[],copyAsked='',copyBack=null,lastCopy='',asked=false;

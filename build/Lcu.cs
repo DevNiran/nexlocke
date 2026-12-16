@@ -14,6 +14,7 @@ using System.Web.Script.Serialization;
 class Lcu {
   readonly string output;
   readonly Tft tft;
+  bool alone; // TFT ouvert sans le client LoL
   readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
   string last, phase = "";
   object games = new object[0], tgames = new object[0], account, solo, flex, rtft, rdbl, mastery, skins, queue;
@@ -24,11 +25,13 @@ class Lcu {
 
   public void Closed() { phase = ""; tick = 0; games = tgames = new object[0]; account = solo = flex = rtft = rdbl = mastery = skins = null; skinWait = 0;
     // Sans client LoL, TFT peut être ouvert seul.
-    if (Tft.Running) Write(new Dictionary<string, object> { { "open", true }, { "tft", true }, { "phase", "" }, { "account", tft.Account }, { "tgames", tft.With(null, Val(tft.Account, "key")) } });
+    alone = Tft.Running;
+    if (alone) Write(new Dictionary<string, object> { { "open", true }, { "tft", true }, { "phase", "" }, { "account", tft.Account }, { "tgames", tft.With(null, Val(tft.Account, "key")) } });
     else Write(new Dictionary<string, object> { { "open", false } });
   }
 
-  public bool Fast { get { return phase == "ChampSelect"; } }
+  public bool Fast { get { return alone || phase == "ChampSelect"; } }
+  public Action Changed; // lol.js vient de changer
 
   public void Poll() {
     tft.Poll();
@@ -37,6 +40,7 @@ class Lcu {
     object p;
     try { p = Get(login, "/lol-gameflow/v1/gameflow-phase"); }
     catch { Closed(); return; }
+    alone = false;
     string now = p as string ?? "";
     if (now != phase) { phase = now; tick = 0; }
     // En sélection, on ne relit que le choix du champion, pour réagir vite.
@@ -228,6 +232,7 @@ class Lcu {
       File.WriteAllText(tmp, text, new UTF8Encoding(false));
       if (File.Exists(output)) File.Replace(tmp, output, null); else File.Move(tmp, output);
       last = text;
+      if (Changed != null) Changed();
     } catch (IOException) { } catch (UnauthorizedAccessException) { } // la page lit le fichier : on réessaie au prochain passage
   }
 
