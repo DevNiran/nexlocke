@@ -495,6 +495,13 @@ button.runrow:hover{background:var(--up)}.runrow.live{border-color:var(--mint)}.
 @media(max-width:700px){.runrow{grid-template-columns:1fr auto}.runrow .rb{grid-column:1/-1;grid-row:2}}
 @media(prefers-reduced-motion:no-preference){main>.endrun{animation:up .5s cubic-bezier(.2,1,.3,1)}main>.endrun .beads li{animation:pick .3s ease-out both;animation-delay:min(calc(var(--i,0)*.04s),1.2s)}}
 /* Alerte en sélection */
+#peek{position:fixed;z-index:60;display:flex;flex-wrap:wrap;gap:10px 22px;width:max-content;max-width:min(640px,94vw);padding:12px 16px;border:1px solid var(--line);border-radius:8px;background:#17171f;box-shadow:0 12px 34px #000a;pointer-events:none;font-size:14px}
+#peek[hidden]{display:none}#peek>p{flex-basis:100%;width:0;min-width:100%;margin:0;font-size:12px}
+#peek .pk{display:grid;gap:5px;min-width:250px;flex:1 1 auto}#peek .pk>.c{color:var(--gold);font-size:15px;margin-top:3px}
+#peek .items{display:flex;gap:4px}#peek .items img{width:32px;height:32px;border-radius:4px}
+#peek .rn{display:flex;align-items:center;gap:7px}#peek .rn img{width:28px;height:28px}
+#peek .who{display:flex;flex-wrap:wrap;gap:4px 12px}#peek .who>span{display:inline-flex;align-items:center;gap:6px}#peek .who img{width:28px;height:28px;border-radius:50%}
+.alts .lock{opacity:.5;cursor:not-allowed}.unlock{margin:0 0 10px}.pages{margin-top:14px}
 #pick{position:fixed;inset:auto auto 22px 50%;translate:-50% 0;margin:0;width:max-content;max-width:min(1040px,94vw);align-items:center;gap:18px;padding:14px 18px;border:2px solid var(--line);border-radius:10px;background:#1d1d27;color:var(--text);box-shadow:0 14px 44px #000c}
 #pick:popover-open{display:flex}
 #pick img{width:38px;height:38px;border-radius:5px;display:block;flex:none}
@@ -579,7 +586,7 @@ nav .brand .logo{width:34px;height:34px;flex:none}
 <dialog id="edit" aria-labelledby="editT"><form id="editF"></form></dialog>
 <dialog id="sheet" aria-labelledby="sheetT"></dialog>
 <div id="toasts"></div>
-<div id="pick" popover="manual" role="alert"></div>
+<div id="pick" popover="manual" role="alert"></div><div id="peek" hidden aria-hidden="true"></div>
 <script>
 const $=id=>document.getElementById(id), KEY='nuzlocke-lol', DD='https://ddragon.leagueoflegends.com', MAX=6, IDLE=10, KILLS=25;
 const TIERS=[['Fer','#9a8d88'],['Bronze','#c98263'],['Argent','#b9c6d4'],['Or','#f0bd5a'],['Platine','#5cc3d8'],['Émeraude','#3fd08a'],['Diamant','#8fa8ff'],['Master','#cf7bf2'],['Grandmaster','#f25c6b'],['Challenger','#ffe39a']];
@@ -702,7 +709,7 @@ function card(e){
   if(!e.dead&&!e.pc&&S.neglect){const segs=el('span',{className:'segs'});for(let i=0;i<IDLE;i++)segs.append(el('i',{className:i<e.idle?'on':''}));info.append(el('span',{className:'bar c'},el('span',{},c('Sans jouer'),c(`${e.idle} / ${IDLE}`)),segs))}
   const n=el(e.dead?'div':'button',{className:'card'+(warn?' warn':'')+(e.fresh?' new':'')},c(`Niv. ${lvl(e)}`,'lvl'),el('span',{className:'pics'},...e.c.map((x,i)=>art(x,e.skin[i]))),info);
   if(warn)n.prepend(el('span',{className:'alert c'},c('Négligé'),c(`${e.idle} / ${IDLE}`)));
-  if(!e.dead){n.setAttribute('aria-pressed',sel===e.id);n.disabled=!!S.over;n.dataset.id=e.id;n.onclick=()=>choose(e)}
+  if(!e.dead){n.setAttribute('aria-pressed',sel===e.id);n.disabled=!!S.over;n.dataset.id=e.id;n.onclick=()=>choose(e);peek(n,e,e.c.map((x,i)=>[x,e.role[i]]))}
   return n;
 }
 function picker(title,items){const s=el('select',{},...items.map(([v,t])=>el('option',{value:v,textContent:t})));s.setAttribute('aria-label',title);return s}
@@ -911,13 +918,30 @@ const PLAY=[['damage','Dégâts'],['durability','Solidité'],['crowdControl','Co
 const DMG={kPhysical:'Dégâts physiques',kMagic:'Dégâts magiques',kMixed:'Dégâts mixtes'};
 const meters=id=>{const d=DATA.champs[id];return el('span',{className:'meters'},...(d?PLAY.map(([k,t])=>{const n=d.play[k],m=el('span',{className:'m'},...[1,2,3].map(i=>el('i',{className:i<=n?'on':''})));m.setAttribute('role','img');m.setAttribute('aria-label',`${n} sur 3`);return el('span',{},t,m)}):[]))};
 const find={q:'',role:'',sort:'name'};
+// Aperçu quand la souris reste sur un champion de l'équipe : build, runes, bans et alliés (choix de Nexlocke).
+let peekT=0;
+function peek(n,e,list){if(matchMedia('(hover:none)').matches)return;
+  const P=$('peek'),hide=()=>{clearTimeout(peekT);P.hidden=true};
+  n.addEventListener('mouseenter',()=>{clearTimeout(peekT);peekT=setTimeout(()=>{
+    P.replaceChildren(...list.map(([id,role])=>{const b=kit(id,role),d=DATA.champs[id],who=l=>el('span',{className:'who'},...(l||[]).map(x=>el('span',{},icon(x),name(x))));
+      return el('div',{className:'pk'},el('b',{textContent:`${name(id)}, niveau ${lvl(e)}`}),
+        ...(b?[el('span',{className:'soft',textContent:`${ROLES[b.r]}, ${b.b}`}),el('span',{className:'items'},...b.i.map(itemIcon)),
+          el('span',{className:'rn'},...(runes[b.k[0]]?[el('img',{src:`${DD}/cdn/img/${runes[b.k[0]].i}`,alt:''})]:[]),`${runes[b.k[0]]?.n||''} : ${runes[b.p]?.n||''} + ${runes[b.s]?.n||''}`)]:[]),
+        ...(d?.ban?[c('À bannir'),who(d.ban),c('Bons alliés'),who(d.ally)]:[el('span',{className:'soft',textContent:'Pas encore de bans ni d’alliés pour ce champion.'})]))}),
+      el('p',{className:'soft',textContent:'Bans et alliés : choix de Nexlocke, pas des statistiques.'}));
+    if(!n.isConnected)return;P.owner=n;P.hidden=false;const r=n.getBoundingClientRect(),w=P.offsetWidth,h=P.offsetHeight;
+    const side=r.right+12+w<=innerWidth?r.right+12:r.left-12-w>=0?r.left-12-w:null;
+    if(side!==null){P.style.left=side+'px';P.style.top=Math.max(8,Math.min(innerHeight-h-8,r.top))+'px'}
+    else{P.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';P.style.top=(r.bottom+8+h<innerHeight?r.bottom+8:Math.max(8,r.top-h-8))+'px'}},550)});
+  for(const k of ['mouseleave','pointerdown'])n.addEventListener(k,hide)}
+addEventListener('scroll',()=>{clearTimeout(peekT);$('peek').hidden=true},{passive:true});
 function poolCard(e,i){const id=e.c[i],b=kit(id,e.role[i]),s=champs[id]?.s,m=champs[id]&&masteryOf(id);if(!s)return '';
   const n=el('button',{className:'hero'+(e.pc?' pc':''),onclick:()=>sheet(id,e.role[i])},
     el('span',{className:'pic'},el('img',{alt:'',src:`${DD}/cdn/img/champion/splash/${encodeURIComponent(id)}_${+e.skin[i]||0}.jpg`})),
     el('span',{className:'in'},el('span',{className:'line'},c(e.nick&&e.c.length<2?e.nick:name(id),'nick'),c(`Niv. ${lvl(e)}`,'gold')),
       el('span',{className:'soft',textContent:`${e.pc?'Au PC':"Dans l'équipe"}${b?`, ${ROLES[b.r]}, ${b.b}`:''}${m?`, maîtrise ${m.level}`:''}`}),meters(id),
       el('span',{className:'mini4'},...[['PV',s.hp],['Armure',s.armor],['Portée',s.attackrange],['Vitesse',s.movespeed]].map(([t,v])=>el('span',{},c(Math.round(v)),t)))));
-  return n}
+  peek(n,e,[[id,e.role[i]]]);return n}
 function stats(){
   const mates=S?[...squad(),...box()]:[],out=[el('div',{className:'top'},el('h1',{textContent:'Stats'}),c(`${Object.keys(champs).length} champions`,'pill'))];
   if(mates.length)out.push(el('h2',{className:'sec',textContent:'Ton pool'}),el('div',{className:'heroes'},...mates.flatMap(e=>e.c.map((_,i)=>poolCard(e,i)))));
@@ -945,11 +969,14 @@ const totals=(lists,...more)=>el('p',{className:'sum'},el('b',{textContent:'Le b
 function itemInfo(i){const x=DATA.info[i];if(!x)return {gold:0,stats:[],fx:[]};
   const [,s='',rest='']=x[1].match(/<stats>(.*?)<\/stats>(.*)$/s)||[],say=h=>plain(h).replace(/\s*\(0 sec\)/g,'').replace(/(^|\s)\+?0%? (?:pts de |d'|de )?/g,'$1un bonus de ').replace(/ pendant (?:un bonus de|25000) sec/g,'').replace(' (0)','').replace(/(un bonus de [^.]*?) bonus(?=[ .])/g,'$1').replace(/ bonus de ([aeiouéè])/gi," bonus d'$1").trim();
   return {gold:x[0],stats:s.split('<br>').map(plain).filter(t=>readStat(t)?.v),fx:rest.replace(/<active>PROPRIÉTÉ ACTIVE<\/active>/g,'').split(/(?=<(?:passive|active)>)/).map(h=>{const m=h.match(/<(passive|active)>(.*?)<\/\1>(.*)$/s);return m&&[plain(m[2]),say(m[3]).replace(/^\((\d[^)]*)\)\s*/,''),m[1]==='active']}).filter(q=>q&&q[1])}}
-function gear(b){
+// Un champion de la run débloque ses builds de situation et ses pages de runes en montant de niveau.
+const altAt=j=>j?j<=2?2:j<=4?3:4:1, pageAt=j=>j+1;
+const lockBtn=(t,at,L,fn,on)=>{const q=btn(at>L?`${t} (niv. ${at})`:t,fn,(on?'on':'')+(at>L?' lock':''));q.disabled=at>L;if(at>L)q.title=`Se débloque au niveau ${at}`;q.setAttribute('aria-pressed',!!on);return q};
+function gear(b,L=99){
   const box=el('div',{className:'gear'}),alts=[['Conseillé',b.i],...(DATA.alt[b.a]||[]).filter(([,l])=>l.every(i=>DATA.items[i]&&!DATA.gone?.has(i)))];
   const draw=(n,pick)=>{const [t,l]=alts[n],info=l.map(itemInfo),out=b.i.filter(i=>!l.includes(i)),p=pick&&itemInfo(pick),move=(a,o)=>{draw(...a);box.querySelectorAll(o)[o==='.alts button'?a[0]:l.indexOf(a[1])]?.focus({preventScroll:true})};
     box.replaceChildren(
-      ...(alts.length>1?[el('div',{className:'row alts'},...alts.map(([x],i)=>{const q=btn(x,()=>move([i],'.alts button'),i===n?'on':'');q.setAttribute('aria-pressed',i===n);return q}))]:[]),
+      ...(alts.length>1?[el('div',{className:'row alts'},...alts.map(([x],i)=>lockBtn(x,altAt(i),L,()=>move([i],'.alts button'),i===n)))]:[]),
       el('ol',{className:'order'},...l.map((i,j)=>el('li',{className:b.i.includes(i)?'':'swap'},(()=>{const q=el('button',{type:'button',onclick:()=>move([n,pick===i?0:i],'.order button')},itemIcon(i),el('b',{textContent:DATA.items[i]}),el('span',{className:'soft',textContent:`${info[j].gold.toLocaleString('fr-FR')} PO`}),...info[j].stats.map(s=>el('span',{textContent:sayStat(readStat(s))})));q.setAttribute('aria-pressed',pick===i);return q})()))),
       ...(n&&out.length?[el('p',{className:'soft',textContent:`Remplace ${and(out.map(i=>DATA.items[i]))} du build conseillé.`})]:[]),
       ...(p?[el('div',{className:'fx'},el('b',{textContent:DATA.items[pick]}),...(p.fx.length?p.fx.map(([a,s,on])=>el('p',{},el('b',{textContent:`${a}${on?' (à activer)':''} : `}),s)):[el('p',{className:'soft',textContent:"Cet objet donne seulement des stats, sans effet spécial."})]))]:[el('p',{className:'soft',textContent:'Clique sur un objet pour lire son effet.'})]),
@@ -958,16 +985,19 @@ function gear(b){
 const plain=h=>new DOMParser().parseFromString(h.replace(/<br\s*\/?>/gi,' '),'text/html').body.textContent.replace(/\s+/g,' ').trim();
 function sheet(id,role){
   const D=$('sheet'),d=DATA.champs[id],s=champs[id].s,m=masteryOf(id),e=S?.team.find(x=>x.c.includes(id)),body=el('div',{className:'body'});
-  const build=el('div');
-  const show=r=>{const b=kit(id,r);if(!b){build.replaceChildren(el('p',{className:'soft',textContent:"Ce champion est trop récent : son build n'est pas encore défini."}));return}
+  const build=el('div'),L=e?lvl(e):99;
+  const show=(r,pg=0)=>{const b=kit(id,r);if(!b){build.replaceChildren(el('p',{className:'soft',textContent:"Ce champion est trop récent : son build n'est pas encore défini."}));return}
     const rune=(x,big)=>runes[x]?el('li',{className:big?'key':''},el('img',{alt:'',src:`${DD}/cdn/img/${runes[x].i}`}),runes[x].n):'';
     const tabs=rolesOf(id).length>1?[el('div',{className:'row roles'},...rolesOf(id).map(x=>{const n=btn(ROLES[x.r],()=>show(x.r),x.r===b.r?'on':'');n.setAttribute('aria-pressed',x.r===b.r);return n}))]:[];
+    const pages=[[b.p,b.s,b.k,b.sp],...(b.x||[])],[bp,bs,bk,bsp]=pages[pg],alts=(DATA.alt[b.a]||[]).length,next=[...pages.map((_,j)=>pageAt(j)),...[...Array(alts)].map((_,j)=>altAt(j+1))].filter(x=>x>L).sort((x,y)=>x-y)[0];
     build.replaceChildren(...tabs,el('h3',{textContent:`${ROLES[b.r]}, ${b.b}`}),
-      gear(b),
+      ...(e?[el('p',{className:'soft unlock',textContent:next?`Niveau ${L} : ${name(id)} débloque d'autres builds et runes en gagnant. Prochain déblocage au niveau ${next}.`:`Niveau ${L} : tous ses builds et ses runes sont débloqués.`})]:[]),
+      gear(b,L),
       ...(b.r==='UTILITY'?[el('p',{className:'soft',textContent:"Garde une place pour l'objet de soutien."})]:[]),
-      el('div',{className:'runes'},el('div',{},c(runes[b.p]?.n||'Runes principales'),el('ul',{},...b.k.slice(0,4).map((x,i)=>rune(x,!i)))),el('div',{},c(runes[b.s]?.n||'Runes secondaires'),el('ul',{},...b.k.slice(4,6).map(x=>rune(x)))),
-        el('div',{},c('Fragments'),el('ul',{},...b.k.slice(6).map(x=>el('li',{textContent:SHARDS[x]||'Fragment'})))),
-        el('div',{},c('Sorts'),el('ul',{},...b.sp.map(x=>spells[x]?el('li',{},el('img',{alt:'',src:`${DD}/cdn/${ver}/img/spell/${spells[x].i}.png`}),spells[x].n):'')))))};
+      ...(pages.length>1?[el('div',{className:'row alts pages'},...pages.map(([,,k],j)=>lockBtn(runes[k[0]]?.n||`Page ${j+1}`,pageAt(j),L,()=>{show(b.r,j);build.querySelectorAll('.pages button')[j]?.focus({preventScroll:true})},j===pg)))]:[]),
+      el('div',{className:'runes'},el('div',{},c(runes[bp]?.n||'Runes principales'),el('ul',{},...bk.slice(0,4).map((x,i)=>rune(x,!i)))),el('div',{},c(runes[bs]?.n||'Runes secondaires'),el('ul',{},...bk.slice(4,6).map(x=>rune(x)))),
+        el('div',{},c('Fragments'),el('ul',{},...bk.slice(6).map(x=>el('li',{textContent:SHARDS[x]||'Fragment'})))),
+        el('div',{},c('Sorts'),el('ul',{},...bsp.map(x=>spells[x]?el('li',{},el('img',{alt:'',src:`${DD}/cdn/${ver}/img/spell/${spells[x].i}.png`}),spells[x].n):'')))))};
   show(role);
   const rows=[['PV','hp'],["Dégâts d'attaque",'attackdamage'],['Armure','armor'],['Résistance magique','spellblock'],['Mana ou énergie','mp'],['Régénération de PV','hpregen']].filter(([,k])=>s[k]);
   const num=v=>v.toLocaleString('fr-FR',{maximumFractionDigits:1});
@@ -1594,7 +1624,9 @@ function mini(e){const b=el('button',{className:'mini',title:full(e),disabled:!!
 const grid=(list,none,cls='')=>list.length?el('div',{className:'wide '+cls},...list.map(card)):el('p',{className:'soft',textContent:none});
 
 function tabBar(tabs){$('tabs').replaceChildren(...tabs.map(([v,x])=>{const n=btn(x,()=>{view=v;sel=null;render();document.querySelector('[aria-current]').focus({preventScroll:true});if(v==='path')document.querySelector('.map').travel();else scrollTo(0,0)});if(v===view)n.setAttribute('aria-current','page');return n}))}
-function render(){
+// Un nouvel affichage retire la carte survolée : l'aperçu part avec elle.
+const unpeek=()=>{const P=$('peek');if(P&&!P.owner?.isConnected){clearTimeout(peekT);P.hidden=true}};
+function render(){queueMicrotask(unpeek);
   document.body.className=home?'home':`${app} ${S?.mode||''}`;for(const b of document.querySelectorAll('[data-app]'))b.setAttribute('aria-pressed',!home&&b.dataset.app===app);
   if(home)return homeView();if(tft())return renderT();
   const free=!S&&!['profile','stats','skins','runs'].includes(view);
