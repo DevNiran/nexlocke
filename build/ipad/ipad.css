@@ -25,11 +25,6 @@
 .ipad .bead-t{margin-top:12px}
 .ipad dialog{max-height:calc(94dvh - var(--st) - var(--sb));overscroll-behavior:contain}
 .ipad #toasts{right:calc(20px + var(--sr));bottom:calc(20px + var(--sb))}
-.ipad .sides{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.ipad .side2{position:relative;display:grid;place-items:center;min-height:60px;border:2px solid var(--line);border-radius:6px;background:var(--up);font-size:23px;cursor:pointer}
-.ipad .side2 input{position:absolute;inset:0;opacity:0;width:100%;height:100%;min-height:0;margin:0}
-.ipad .side2:has(:checked){border-color:var(--mint);background:#123f52}.ipad .side2.moins:has(:checked){border-color:var(--red);background:#4a1c2b}
-.ipad .side2:has(:focus-visible){outline:3px solid var(--mint);outline-offset:2px}
 .ipad .tell{border:1px solid var(--mint);border-radius:6px;padding:10px 14px}.ipad .tell.bad{border-color:var(--red);background:#4a1724}
 .ipad .swap{margin:0;padding:0;list-style:none}
 .ipad .tripbar{top:calc(100dvh - 64px - var(--sb))}
@@ -41,8 +36,8 @@
 @media(max-width:780px){
 .ipad .tft{grid-template-columns:minmax(0,1fr);grid-template-rows:auto}
 .ipad .tft nav{grid-row:auto;height:auto;gap:8px;padding:calc(12px + var(--st)) 14px 10px}
-.ipad .tft .tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;gap:4px}
-.ipad .tft .tabs button{text-align:center;padding:6px 4px;font-size:16px;background:var(--panel)}
+.ipad .tft .tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:0;gap:4px}
+.ipad .tft .tabs button{text-align:center;padding:6px 2px;font-size:15px;background:var(--panel);overflow-wrap:anywhere}
 .ipad .tft .tabs button[aria-current]{background:var(--mint)}
 .ipad .tft #tools{grid-template-columns:repeat(3,minmax(0,1fr));margin:0}.ipad .tft #reset{grid-column:auto}
 .ipad #game,.ipad #install,.ipad #legal{grid-column:1;grid-row:auto}

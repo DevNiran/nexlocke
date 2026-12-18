@@ -5,13 +5,13 @@ const standalone=()=>navigator.standalone===true||matchMedia('(display-mode: sta
 // Une mise à jour peut retirer des compos, ou tout changer avec un nouveau set. On garde celles de la run pour pouvoir la finir.
 const DEFS='nuzlocke-ipad-compos';
 function keepComps(){
-  if(!S)return;const d={comps:{},ch:{},cs:{},it:{}};
+  if(!S)return;const d={comps:{},ch:{},cs:{},it:{},ag:{},cp:{}};
   for(const e of S.team){const x=COMP[e.c[0]];if(!x)continue;d.comps[x.id]=x;const t=JSON.stringify(x);
-    for(const q of new Set(t.match(/"[^"]+"/g)))for(const k of ['ch','cs','it']){const v=TFT[k][q.slice(1,-1)];if(v)d[k][q.slice(1,-1)]=v}}
+    for(const q of new Set(t.match(/"[^"]+"/g)))for(const k of ['ch','cs','it','ag','cp']){const v=TFT[k][q.slice(1,-1)];if(v)d[k][q.slice(1,-1)]=v}}
   store.set(DEFS,d)}
 function backComps(){const d=store.get(DEFS);if(!d)return;
   for(const [id,x] of Object.entries(d.comps||{}))COMP[id]??=x;
-  for(const k of ['ch','cs','it'])for(const [q,v] of Object.entries(d[k]||{}))TFT[k][q]??=v}
+  for(const k of ['ch','cs','it','ag','cp'])for(const [q,v] of Object.entries(d[k]||{}))TFT[k][q]??=v}
 
 // Message de la dernière action, avec Annuler à côté : une erreur de saisie se corrige tout de suite.
 function lastMove(){
@@ -22,12 +22,6 @@ function lastMove(){
 // Bilan : toucher une partie affiche son détail, sans survol.
 function beadBtn(g,t){const b=btn(g.p,()=>{const l=b.closest('ol');let m=l.nextElementSibling;if(!m?.matches('.bead-t')){m=el('p',{className:'bead-t'});m.setAttribute('role','status');l.after(m)}m.textContent=t});
   b.setAttribute('aria-label',t);return el('li',{className:(g.w?'w':'l')+(g.g?' got':'')},b)}
-
-function askLp(p){
-  const F=$('editF'),up=p<=4,n=el('input',{type:'number',inputMode:'numeric',min:0,max:150,step:1,value:up?[40,30,20,10][p-1]:10*(p-3),required:true});
-  const side=(v,t)=>el('label',{className:'side2 '+v},el('input',{type:'radio',name:'lp',value:v,checked:(v==='plus')===up}),c(t));
-  F.replaceChildren(el('h2',{id:'editT',textContent:nth(p)}),el('div',{className:'sides',role:'radiogroup',ariaLabel:'LP gagnés ou perdus'},side('plus','Gagnés'),side('moins','Perdus')),el('label',{},'Nombre de LP',n),el('div',{className:'row'},el('button',{className:'go',textContent:'Valider'}),btn('Fermer',()=>$('edit').close())));
-  F.onsubmit=ev=>{ev.preventDefault();const v=Math.abs(+n.value),lp=F.elements.lp.value==='moins'&&v?-v:v;$('edit').close();placed(p,{lp})};$('edit').showModal()}
 
 // Feuille de partage si l'iPad l'accepte, sinon téléchargement.
 async function give(file){
@@ -40,7 +34,7 @@ function shareButtons(blob,r,share,keep,m){
   const old=keep.onclick;keep.onclick=()=>{old();m.textContent='Image enregistrée dans Fichiers, dossier Téléchargements.'}}
 // Même format que sur PC. Les parties jouées avant l'export sont déjà dans la run : le PC ne doit pas les recompter.
 function saveFile(){
-  const d={...S,start:S.start||S.since,since:Date.now(),auto:null};if(ranked()&&S.lp!==null)d.rel=true;
+  const d={...S,start:S.start||S.since,since:Date.now(),auto:null};if(lpRun()&&S.lp!==null)d.rel=true;
   return new File([JSON.stringify(d)],'nexlocke-tft.json',{type:'application/json'})}
 async function exportRun(){const r=await give(saveFile());if(r)tell('Run exportée',r==='fichier'?'Elle est dans Fichiers, dossier Téléchargements.':'Garde bien ce fichier.')}
 // Une fenêtre ouverte passe devant les messages : on écrit alors dedans.
@@ -84,7 +78,7 @@ function installHelp(){
 let warmed='';
 function warm(){
   if(!S||!navigator.serviceWorker?.controller||!navigator.onLine)return;
-  const u=new Set();for(const e of alive()){const x=COMP[e.c[0]];u.add(RI('champion',TFT.ch[x.u[0][0]][3]));for(const [k,,,it] of x.u){u.add(RI('champion',TFT.ch[k][2]));for(const q of it)u.add(RI('item',TFT.it[q][1]))}for(const r of x.tr)u.add(RI('trait',r[3]))}
+  const u=new Set();for(const e of alive()){const x=COMP[e.c[0]];u.add(RI('champion',TFT.ch[x.u[0][0]][3]));for(const [k,,,it] of x.u){u.add(RI('champion',TFT.ch[k][2]));for(const q of it)u.add(RI('item',TFT.it[q][1]))}for(const r of x.tr)u.add(RI('trait',r[3]));for(const q of x.ag||[])u.add(RI('augment',TFT.ag[q][1]));for(const q of x.cr||[])if(itemOf(q))u.add(RI('item',itemOf(q)[1]));for(const [,b] of x.b)for(const [k] of b)u.add(RI('champion',TFT.ch[k][2]));for(const [k] of x.cap||[])u.add(RI('champion',TFT.ch[k][2]))}
   const key=[...u].join();if(key===warmed)return;warmed=key;const l=[...u];
   const next=()=>{const x=l.shift();if(x)fetch(x,{mode:'cors'}).catch(()=>{}).then(next)};next();next();next()}
 

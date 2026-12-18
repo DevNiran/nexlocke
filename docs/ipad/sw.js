@@ -1,5 +1,5 @@
 // Hors ligne pour la version iPad. Ne s'occupe que de /ipad/ et des images de Riot.
-const APP='nexlocke-ipad-f00dcd61f847', IMAGES='nexlocke-ipad-images', MAX=500;
+const APP='nexlocke-ipad-1236176ca81f', IMAGES='nexlocke-ipad-images', MAX=500;
 const FILES=['./','manifest.webmanifest','icone-180.png','icone-192.png','icone-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(APP).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'}))))));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{

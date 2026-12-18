@@ -5,7 +5,7 @@ Le défi Nuzlocke pour League of Legends et Teamfight Tactics, sur Windows 11.
 Site : https://devniran.github.io/nexlocke/
 
 - **LoL** : une petite équipe de champions. Une défaite et le champion est perdu. Tu gagnes un nouveau champion tous les 25 kills (ou tous les 100 LP en classée).
-- **TFT** : pareil avec des compos. Top 4 et elle survit, sinon elle est éliminée.
+- **TFT** : pareil avec des compos. Top 4 et elle survit, sinon elle est éliminée. Le sursis à la 5e place n'existe qu'en partie normale.
 
 ## Installer
 
@@ -32,6 +32,6 @@ powershell -ExecutionPolicy Bypass -File build\build.ps1
 
 ## Sources
 
-Noms, images, runes et sorts : Riot Games. Statistiques des compos TFT : OP.GG. Placements : guides TFT Academy. Fenêtre : Microsoft WebView2.
+Noms, images, runes et sorts : Riot Games. Statistiques des compos TFT : OP.GG. Placements, augments conseillés et tableaux du set : TFT Academy. Fenêtre : Microsoft WebView2.
 
 Nexlocke est un projet de fan. Il n'est ni approuvé ni soutenu par Riot Games, et ne reflète pas ses opinions. League of Legends, Teamfight Tactics et Riot Games sont des marques de Riot Games, Inc.

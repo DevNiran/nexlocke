@@ -392,6 +392,28 @@ fieldset{border:1px solid var(--line);border-radius:6px;margin:0;padding:12px 14
 .steps .c{display:block;font-size:19px;color:var(--mint);margin-bottom:2px}
 .lvs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 .lvs button{min-height:40px;padding:5px 14px}
+.delta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 0}
+.delta>span{display:inline-flex;align-items:center;gap:6px;border-radius:20px;padding:3px 11px 3px 3px;background:var(--up)}
+.delta img,.cr img{width:28px;height:28px;border-radius:50%}
+.delta .add{box-shadow:inset 0 0 0 1px var(--mint)}.delta .out{box-shadow:inset 0 0 0 1px var(--red);color:#e6b9c4}
+.more{margin-top:12px}
+.augs{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px;margin:8px 0}
+.aug{display:flex;align-items:center;gap:9px;text-align:left;padding:5px 10px 5px 5px}
+.aug img,.auglist img{width:40px;height:40px;border-radius:6px;flex:none}
+.aug[aria-pressed=true]{border-color:var(--mint)}
+.aug-t{margin:4px 0 0;line-height:1.45}
+.cr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:10px}.cr span{display:inline-flex;align-items:center;gap:6px}.cr img{border-radius:4px}
+.rules{margin:0;padding-left:20px;line-height:1.6}
+.tblw{overflow-x:auto}
+.fates :is(td,th){text-align:left;padding-left:12px}.fates :is(td,th):first-child{padding-left:0}
+.odds thead th{color:var(--cost,inherit)}
+.tips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tips>div{background:var(--up);border-radius:6px;padding:11px 14px;line-height:1.45}
+.tips .c{display:block;font-size:19px;color:var(--mint);margin-bottom:2px}
+.auglist{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:12px}
+.auglist>li{display:flex;gap:12px;align-items:flex-start;border-bottom:1px solid var(--line);padding-bottom:12px}
+.auglist p{margin:2px 0 6px}
+.for{display:flex;flex-wrap:wrap;gap:6px}.for .alt{display:inline-flex;width:auto;align-items:center;gap:8px;padding:3px 12px 3px 4px;border-radius:20px;background:var(--up)}.for .hex{width:30px;height:34px}
 .lvs button[aria-pressed=true]{background:var(--mint);color:#04202e;border-color:var(--mint)}
 .lvs .key:not([aria-pressed=true]){border-color:var(--gold);color:var(--gold)}
 .field{--w:clamp(38px,5.1vw,68px);display:grid;justify-content:center;gap:0;padding:10px 4px 14px;margin-top:10px;border-radius:8px;background:#0b1129}
@@ -418,7 +440,7 @@ div.rank{font-size:15px;color:inherit}
 .its2>span{display:flex;gap:8px;align-items:center;font-size:14px;line-height:1.25}
 .its2 img{width:34px;height:34px;border-radius:4px}
 .its2 .soft{display:block;font-size:12px}
-@media(max-width:780px){.steps{grid-template-columns:1fr}.prio li{grid-template-columns:22px auto 1fr}.its2{grid-column:1/-1}}
+@media(max-width:780px){.steps,.tips{grid-template-columns:1fr}.prio li{grid-template-columns:22px auto 1fr}.its2{grid-column:1/-1}}
 .chips{display:flex;flex-wrap:wrap;gap:7px}
 .chip{display:flex;align-items:center;gap:6px;background:var(--up);border:1px solid var(--line);border-radius:5px;padding:3px 10px 3px 6px;font-size:14px}
 .chip img{width:20px;height:20px}
@@ -605,7 +627,8 @@ function act(fn){$("toasts").replaceChildren();past.push(JSON.stringify(S));past
 function toast(title,text,bad){const t=el('div',{className:'toast'+(bad?' bad':'')},c(title),text);$('toasts').append(t);setTimeout(()=>t.remove(),5000)}
 
 function kill(e,cause){e.died=S.path.length+1;e.dead=true;e.pc=false;e.cause=cause;toast(`${label(e)} est ${tft()?'éliminée':'mort'}`,cause,true)}
-const LP=100, ranked=()=>S.queue!=='normal';
+// En TFT, toutes les files comptent des points. Les LP ne servent qu'aux runs LoL classées.
+const LP=100, ranked=()=>S.queue!=='normal', lpRun=()=>ranked()&&!tft(), spare=()=>!S.hard&&!ranked();
 // Place sur l'échelle en LP : une division = 100, un palier = 400, puis les LP seuls à partir de Master.
 // TFT seul ne donne pas les LP : le dernier rang lu sert de départ, s'il est à jour. La suite attend le client LoL.
 function ladder(){const q=lol?.tft?S.lp===null&&!S.path.length&&!P?.late?.[S.queue]&&P?.account.key===lol.account?.key?P[S.queue]:null:lol?.[S.queue],t=['IRON','BRONZE','SILVER','GOLD','PLATINUM','EMERALD','DIAMOND','MASTER','GRANDMASTER','CHALLENGER'].indexOf(q?.tier);
@@ -617,7 +640,7 @@ function award(g){S.best=Math.max(S.best,S.lp);let t='';
 // Rattache la variation de LP lue dans le client à la dernière partie validée.
 // Renvoie null si rien n'a changé, sinon le texte à ajouter au journal.
 function settle(){
-  if(!S||!ranked()||!mine())return null;
+  if(!S||!lpRun()||!mine())return null;
   const v=ladder();if(v===null)return null;
   if(S.lp===null){S.lp0=S.best=S.lp=v;for(const g of S.path)if(g.lp===null)g.place=true;return ''}
   if(S.rel){const d=v-S.lp;S.lp0+=d;S.best+=d;S.lp=v;S.rel=false;return ''}
@@ -798,10 +821,10 @@ window.onLol=d=>{const pick=d.pick;delete d.pick;const raw=JSON.stringify(d);if(
   const before=S&&pending()?.id;lolRaw=raw;lol=d;known();remember();link();status();pickAlert();
   const news=settle();if(news!==null){if(news){if(alive().length)S.over=null;log(`${S.path.at(-1).c.map(name).join(' + ')} :${news}`)}save()}
   if(!S){if(view==='profile'||view==='skins'&&skinSeen!==JSON.stringify(P?.skins))render();return}
-  if(S.lp===null&&lol.tft&&ranked()&&settle()!==null)save();
+  if(S.lp===null&&lol.tft&&lpRun()&&settle()!==null)save();
   auto();
   if(pending()&&pending().id!==before&&!document.querySelector('dialog[open]')){host?.postMessage('flash');toast('Partie détectée',`Valide le résultat dans l'onglet ${tft()?'Compos':'Équipe'}.`);if(!sel&&!$('edit').open&&!$('sheet').open)view='team'}
-  if(view!=='stats'&&!(view==='skins'&&skinSeen===JSON.stringify(P?.skins))&&!(view==='path'&&tripKey()===tripShown&&document.querySelector('.map')))render()};
+  if(view!=='stats'&&view!=='guide'&&!(view==='skins'&&skinSeen===JSON.stringify(P?.skins))&&!(view==='path'&&tripKey()===tripShown&&document.querySelector('.map')))render()};
 // TFT ouvert seul ne donne ni le niveau, ni le rang, ni les skins : on reprend ceux du profil gardé.
 function known(){const a=lol.tft&&lol.account;if(a&&P?.account.key===a.key)lol.account={...P.account,...a}}
 // Le client ne garde que 5 parties : on les accumule, et le profil reste visible client fermé.
@@ -965,11 +988,11 @@ let lolTimer;
 function readLol(){clearTimeout(lolTimer);const s=el('script',{src:`lol.js?${Date.now()}`}),next=()=>{s.remove();clearTimeout(lolTimer);if(lol)lolTimer=setTimeout(readLol,lol.phase==='ChampSelect'?700:2000)};s.onload=s.onerror=next;document.head.append(s)}
 
 function progress(){
-  if(tft()&&!ranked())return {n:S.kills,max:goal(),text:`${S.kills} / ${goal()} points`,left:`Encore ${goal()-S.kills} point${goal()-S.kills>1?'s':''}`};
+  if(tft())return {n:S.kills,max:goal(),text:`${S.kills} / ${goal()} points`,left:`Encore ${goal()-S.kills} point${goal()-S.kills>1?'s':''}`};
   if(!ranked()){const n=Math.min(S.kills,KILLS);return {n,max:KILLS,text:S.kills<KILLS?`${n} / ${KILLS} kills`:'Tirage à la prochaine partie',left:S.kills<KILLS?`Encore ${KILLS-n} kill${KILLS-n>1?'s':''}`:'Tirage à la prochaine partie'}}
   if(S.lp===null)return IPAD?{n:0,max:LP,text:`0 / ${LP} LP`,left:`Encore ${LP} LP`}:{n:0,max:LP,text:'Compteur lancé dès que tu seras classé',left:'En attente de ton classement'};
   const n=S.lp-S.lp0-S.cp*LP;return {n:Math.max(n,0),max:LP,text:`${signed(n).replace('+','')} / ${LP} LP`,left:`Encore ${LP-n} LP`}}
-function hunted(){const g=progress(),segs=el('span',{className:'segs'});segs.setAttribute('aria-hidden','true');const N=tft()&&!ranked()?g.max:25;for(let i=0;i<N;i++)segs.append(el('i',{className:(i+1)/N<=g.n/g.max?'on':''}));
+function hunted(){const g=progress(),segs=el('span',{className:'segs'});segs.setAttribute('aria-hidden','true');const N=tft()?g.max:25;for(let i=0;i<N;i++)segs.append(el('i',{className:(i+1)/N<=g.n/g.max?'on':''}));
   return el('div',{className:'hunt'},el('span',{className:'c',textContent:tft()?'Prochaine compo':'Prochain champion'}),segs,el('span',{className:'c',textContent:g.text}))}
 
 // ---------- Trajet ----------
@@ -1105,7 +1128,7 @@ function trip(){
   tripSeen=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('on',e.isIntersecting)),{rootMargin:'700px 0px'});
   HS.forEach((H,k)=>{const d=el('div',{className:'layer',innerHTML:layer(k,H)});d.setAttribute('aria-hidden','true');d.style.cssText=`top:${tops[k]}px;height:${H}px;z-index:${last-k+1}`;map.append(d);tripSeen.observe(d)});
   const put=(x,y,cls,...kids)=>{const b=el('div',{className:'spot '+cls},el('div',{className:'pop'},...kids));b.style.left=x+'%';b.style.top=y+'px';map.append(b);spots.push([y,b]);return b};
-  const pts5=g=>ranked()?score0(g):`${g.pts} point${g.pts>1?'s':''}`,score0=g=>g.place?'placement':ranked()?(g.sum?'LP comptés ensuite':g.lp===null?'LP en attente':`${signed(g.lp)} LP`):`${g.k} kill${g.k>1?'s':''}`;
+  const pts5=g=>lpRun()?score0(g):`${g.pts} point${g.pts>1?'s':''}`,score0=g=>g.place?'placement':lpRun()?(g.sum?'LP comptés ensuite':g.lp===null?'LP en attente':`${signed(g.lp)} LP`):`${g.k} kill${g.k>1?'s':''}`;
   const res=g=>el('span',{className:g.w?'w':'l',textContent:g.p?`${nth(g.p)}, ${pts5(g)}`:`${g.w?'Victoire':'Défaite'}, ${score0(g)}`});
   const pts=[[50,T]];let now=0,pin=null;
   HS.forEach((H,k)=>{const top=tops[k],games=stages[k]||[];
@@ -1173,14 +1196,36 @@ function steps(x){
     ['Niveau 8',x.lvl===8?`Monte en 4-1 ou 4-2, puis relance jusqu'à avoir ${and(four.length?four:keep)} à 2 étoiles.`:'Monte en 4-2. Relance juste assez pour rester en vie.'],
     ['Niveau 9',x.lvl===9?`Monte en 5-1 ou 5-2, puis cherche ${and(four.length?four:keep)}.`:x.end>8?'Quand ton plateau est stable, monte pour ajouter les derniers champions.':'Facultatif : le plateau est déjà complet au niveau 8.']]}
 let shown={};
+const delta=(a,b)=>{const A=a.map(u=>u[0]),B=b.map(u=>u[0]),pill=(k,cls,s)=>el('span',{className:cls},unitImg(k),`${s} ${nm(k)}`);
+  return [...B.filter(k=>!A.includes(k)).map(k=>pill(k,'add','+')),...A.filter(k=>!B.includes(k)).map(k=>pill(k,'out','−'))]};
+// Augments conseillés par les guides : une liste fixe, lue avant la partie.
+const AT={ITEMS:'Objets',ECON:'Économie',COMBAT:'Combat',HERO:'Héros',EMBLEM:'Emblèmes'};
+const augImg=q=>el('img',{src:RI('augment',TFT.ag[q][1]),alt:'',loading:'lazy'});
+const itemOf=q=>TFT.it[q]||TFT.cp[q],itemImg=q=>el('img',{src:RI('item',itemOf(q)[1]),alt:'',loading:'lazy'});
+function augBox(x){const h=el('h3',{textContent:'Augments conseillés'}),ag=(x.ag||[]).filter(q=>TFT.ag[q]);
+  if(!ag.length)return el('section',{},h,el('p',{className:'soft',textContent:"Pas de liste précise pour cette compo. Prends surtout des augments d'objets ou d'économie : ils vont à toutes les compos."}));
+  const say=el('p',{className:'aug-t soft',textContent:`${IPAD?'Touche':'Clique sur'} un augment pour lire ce qu'il fait.`});say.setAttribute('role','status');
+  const list=el('div',{className:'augs'},...ag.map(q=>{const [t,,d]=TFT.ag[q],b=el('button',{type:'button',className:'aug',onclick:()=>{list.querySelectorAll('[aria-pressed]').forEach(z=>z.setAttribute('aria-pressed',z===b));say.className='aug-t';say.replaceChildren(el('b',{textContent:t+' : '}),d)}},augImg(q),el('span',{textContent:t}));b.setAttribute('aria-pressed','false');return b}));
+  return el('section',{},h,el('p',{},'Types à privilégier : ',el('b',{textContent:(x.at||[]).map(t=>AT[t]||t).join(', puis ')}),'.'),list,say,
+    ...(x.cr?.length?[el('div',{className:'cr'},el('b',{textContent:'Au carrousel :'}),...x.cr.filter(itemOf).map(q=>el('span',{},itemImg(q),itemOf(q)[0])))]:[]))}
+// Transitions : une compo jouée tôt dont les champions clés finissent dans une compo de fin de partie.
+function txBox(x){const to=(x.tx||[]).map(id=>COMP[id]).filter(Boolean),from=TFT.comps.filter(y=>y.tx?.includes(x.id));if(!to.length&&!from.length)return [];
+  const row=y=>el('button',{type:'button',className:'comp',onclick:()=>openComp(y.id)},hex(y.u[0][0]),el('span',{className:'ct'},c(y.n),el('span',{className:'soft',textContent:`${style(y)}, niveau final ${y.end}`})));
+  return [el('section',{},el('h3',{textContent:'Transitions'}),
+    ...(to.length?[el('p',{className:'soft',textContent:'Ses champions clés se retrouvent dans ces compos de fin de partie. Tu peux la jouer au début, puis passer à l’une d’elles.'}),el('div',{className:'metas'},...to.map(row))]:[]),
+    ...(from.length?[el('p',{className:'soft',textContent:'Tu peux aussi y arriver en commençant par :'}),el('div',{className:'metas'},...from.map(row))]:[]),
+    el('p',{className:'soft',textContent:'Dans ta run, la partie compte pour la compo de ton plateau final : finis avec une compo que tu as.'}))]}
 function boardBox(x){
   const box=el('section',{className:'lvbox'}),draw=n=>{shown={id:x.id,n};
     const [ls,us]=x.b[n],cells=Array(28).fill(null);for(const [k,b] of us)cells[b]=k;
     const main=new Set(x.u.filter(u=>u[2]).map(u=>u[0])),locked=[...new Set(us.map(u=>u[0]))].filter(k=>TFT.ch[k][5]);
-    box.replaceChildren(el('h3',{textContent:'Plateau par niveau'}),
+    const ch=n?delta(x.b[n-1][1],us):[],last=n===x.b.length-1&&x.cap?.length;
+    box.replaceChildren(el('h3',{textContent:'Monter la compo, niveau par niveau'}),
       el('div',{className:'lvs'},...x.b.map(([l],i)=>{const b=btn(`Niv. ${l.length>1?`${l[0]}-${l.at(-1)}`:l[0]}`,()=>{draw(i);box.querySelectorAll('.lvs button')[i].focus({preventScroll:true})});b.setAttribute('aria-pressed',i===n);if(l.includes(x.lvl))b.classList.add('key');return b})),
       el('p',{className:'soft',textContent:`${ls.map(l=>`Niveau ${l} : ${when(x,l)}`).join('. ')}.${ls.includes(x.lvl)?` C'est le niveau clé de cette compo.`:''}`}),
+      n?el('div',{className:'delta'},el('b',{textContent:ch.length?'Ce qui change :':'Rien ne change, améliore tes champions.'}),...ch):el('div',{className:'delta'},el('b',{textContent:'Départ : joue ces champions, même à 1 étoile.'})),
       el('div',{className:'field'},el('span',{className:'side',textContent:'Ennemis'}),...[0,1,2,3].map(r=>el('div',{className:'line'},...cells.slice(r*7,r*7+7).map(k=>{const h=k?hex(k,main.has(k)?'main':''):el('span',{className:'hex none'});if(!k)return h;const d=el('button',{type:'button',className:'spot',title:`Objets et stats de ${nm(k)}`,onclick:()=>unitSheet(k,x)},h,el('span',{className:'un',textContent:nm(k)}));return d}))),el('span',{className:'side',textContent:'Toi'})),
+      ...(last?[el('div',{className:'more'},el('b',{textContent:'Pour aller plus loin'}),el('ul',{className:'locks'},...x.cap.filter(([k,ps])=>TFT.ch[k]&&ps.every(q=>TFT.ch[q])).map(([k,ps,l])=>el('li',{},ps.length?`Remplace ${and(ps.map(nm))} par `:l?`Au niveau ${l}, ajoute `:'Pour compléter, ajoute ',el('b',{textContent:nm(k)}),TFT.ch[k][5]?' (à débloquer).':` (${TFT.ch[k][1]} PO).`))))]:[]),
       ...(locked.length?[el('details',{},el('summary',{textContent:`À débloquer (${locked.length})`}),el('ul',{className:'locks'},...locked.map(k=>el('li',{},el('b',{textContent:nm(k)}),` : ${TFT.ch[k][4]?`dès le niveau ${TFT.ch[k][4]}. `:''}${TFT.ch[k][5]}`))))]:[]))};
   const key=x.b.findIndex(b=>b[0].includes(x.lvl));draw(shown.id===x.id?shown.n:key<0?x.b.length-1:key);return box}
 // Builds relevés dans les compos de la méta pour un champion, du plus courant au plus rare.
@@ -1223,15 +1268,14 @@ function look(g){const has=new Set(g.units.map(u=>u[0]));
 function placed(place,hits={},game){
   const e=S.team.find(x=>x.id===sel);if(!e||e.dead||e.pc||S.over)return;
   act(()=>{
-    let t;const safe=place<=safeAt(),saved=place===5&&!S.hard&&!e.saved,pts=POINTS(place);
+    let t;const safe=place<=safeAt(),saved=place===5&&spare()&&!e.saved,pts=POINTS(place);
     if(game)S.seen.push(game.id);
     S.streak=safe?Math.max(S.streak,0)+1:Math.min(S.streak,0)-1;e.idle=0;
     if(safe){S.wins++;e.wins++;t=`${nth(place)} avec ${full(e)}, niveau ${lvl(e)}.`}
     else{S.losses++;if(saved){e.saved=true;t=`5e place avec ${full(e)} : sursis utilisé, la prochaine fois elle est éliminée.`}else{kill(e,nth(place));t=`${nth(place)} : ${full(e)} est éliminée.`}}
     for(const x of squad())if(x!==e){x.idle++;if(S.neglect&&x.idle>=IDLE){kill(x,'Négligée trop longtemps');t+=` ${full(x)} est éliminée, négligée trop longtemps.`}}
-    const step={w:safe,c:e.c,k:0,p:place,pts,lp:null,dead:e.dead,saved,got:null,place:ranked()&&S.lp===null&&hits.lp===undefined};
-    if(ranked())t+=climb(step,hits);
-    else{S.path.push(step);S.kills+=pts;
+    const step={w:safe,c:e.c,k:0,p:place,pts,lp:null,dead:e.dead,saved,got:null,place:false};
+    {S.path.push(step);S.kills+=pts;
       if(S.kills<goal())t+=` ${pts} point${pts>1?'s':''}, total ${S.kills} sur ${goal()}.`;
       else{const n=draw();if(n){S.kills%=goal();S.cp++;step.got=[n.c];t+=` ${goal()} points atteints ! Nouvelle compo : ${species(n)}${sent(n)}.`;toast(joined(n),n.pc?'Tes 6 places sont prises : tu peux faire un échange.':'Elle est prête à être jouée.')}else t+=' Toutes les compos sont déjà dans ta run.'}}
     if(!alive().length){S.over='lose';S.end=Date.now();t+=' Plus aucune compo, la run est finie.'}
@@ -1239,10 +1283,7 @@ function placed(place,hits={},game){
   });
   if(IPAD)scrollTo(0,0);
 }
-function choosePlace(p,g){if(IPAD&&ranked())return askLp(p);if(!ranked()||lol?.open&&mine())return placed(p,{},g);
-  const F=$('editF'),n=el('input',{type:'number',min:-150,max:150,value:p<=4?[40,30,20,10][p-1]:-10*(p-3),required:true});
-  F.replaceChildren(el('h2',{id:'editT',textContent:nth(p)}),el('label',{},'LP gagnés (ou perdus, avec un moins)',n),el('div',{className:'row'},el('button',{className:'go',textContent:'Valider'}),btn('Fermer',()=>$('edit').close())));
-  F.onsubmit=ev=>{ev.preventDefault();$('edit').close();placed(p,{lp:+n.value},g)};$('edit').showModal()}
+const choosePlace=(p,g)=>placed(p,{},g);
 
 function foundT(){
   if(!lol?.open||S.over||!lol.account)return [];
@@ -1261,7 +1302,7 @@ function detail(id,e,id2){
   const art=champs[lolKey(x.u[0][0])]&&lolKey(x.u[0][0]);h.style.backgroundImage=`linear-gradient(90deg,var(--panel) 8%,#121a3866 60%,#121a3800),linear-gradient(0deg,var(--panel),transparent 45%),url("${art?`${DD}/cdn/img/champion/splash/${art}_0.jpg`:RI('champion',TFT.ch[x.u[0][0]][3])}")`;
   return [h,
     el('section',{},el('h3',{textContent:'Comment la jouer'}),el('ol',{className:'steps'},...steps(x).map(([a,b])=>el('li',{},c(a),b)))),
-    boardBox(x),itemBox(x),
+    boardBox(x),itemBox(x),augBox(x),...txBox(x),
     el('div',{className:'chips'},...x.tr.map(([n,k,s,i])=>el('span',{className:'chip s'+s},el('img',{src:RI('trait',i),alt:''}),c(k),n))),
     facts([['Place moyenne',num(x.avg)],['Top 4',x.top+' %'],['Victoires',x.win+' %'],['Popularité',num(x.pick,1)+' %']]),
     ...(x.p.length?[el('p',{className:'soft'},el('b',{textContent:'Patch 19.2 : '}),x.p.map(([n,v])=>`${n} ${v>0?'↑ amélioré':'↓ affaibli'}`).join(', ')+'.')]:[])]}
@@ -1285,27 +1326,67 @@ function bench(list,none){
     if(t.length<MAX)bar=el('div',{className:'row'},btn('Mettre dans mes compos',()=>go(),'go'));
     else{const s=picker('Compo à remplacer',t.map(x=>[x.id,label(x)]));bar=el('div',{className:'row'},s,btn('Échanger',()=>go(S.team.find(x=>x.id===+s.value)),'go'))}
   }else{
-    const g=el('div',{className:'places'},...[1,2,3,4,5,6,7,8].map(p=>{const b=btn(p,()=>choosePlace(p),p<=safeAt()?'ok':p===5&&!S.hard&&!e.saved?'mid':'ko');b.setAttribute('aria-label',nth(p));return b}));
-    bar=el('div',{className:'result'},c('Tu as fini à quelle place ?'),g,el('span',{className:'soft',textContent:`${safeAt()===4?'Top 4':'Top 3'} : elle survit. ${S.hard?'Sinon elle est éliminée.':e.saved?'De la 5e à la 8e : éliminée, son sursis est déjà utilisé.':'5e : sursis, une seule fois. De la 6e à la 8e : éliminée.'}`}));
+    const g=el('div',{className:'places'},...[1,2,3,4,5,6,7,8].map(p=>{const b=btn(p,()=>choosePlace(p),p<=safeAt()?'ok':p===5&&spare()&&!e.saved?'mid':'ko');b.setAttribute('aria-label',nth(p));return b}));
+    bar=el('div',{className:'result'},c('Tu as fini à quelle place ?'),g,el('span',{className:'soft',textContent:`${safeAt()===4?'Top 4':'Top 3'} : elle survit. ${!spare()?'Sinon elle est éliminée.':e.saved?'De la 5e à la 8e : éliminée, son sursis est déjà utilisé.':'5e : sursis, une seule fois. De la 6e à la 8e : éliminée.'}`}));
     if(squad().length>1)acts.append(btn('Envoyer en réserve',()=>act(()=>{e.pc=true;log(`${full(e)} est envoyée en réserve.`)})))}
   return el('div',{className:'duo-col'},left,el('section',{className:'panel show'},...detail(e.c[0],e).toSpliced(1,0,bar),acts))}
 
 function metaList(){
-  const held=new Map((S?S.team:[]).map(e=>[e.c[0],e])),q=el('input',{type:'search',placeholder:'Chercher une compo, un champion ou une synergie'});q.setAttribute('aria-label','Chercher');
+  const held=new Map((S?S.team:[]).map(e=>[e.c[0],e])),q=el('input',{type:'search',placeholder:'Chercher une compo, un champion, une synergie ou un augment'});q.setAttribute('aria-label','Chercher');
   const t=picker('Niveau de la compo',[['','Tous les niveaux'],...'SABCD'.split('').map(x=>[x,`Niveau ${x}`])]),out=el('div',{});
   const draw=()=>{const w=bare(q.value);out.replaceChildren(...'SABCD'.split('').filter(x=>!t.value||t.value===x).flatMap(T=>{
-      const l=TFT.comps.filter(x=>x.t===T&&(!w||[x.n,...x.u.map(u=>TFT.ch[u[0]][0]),...x.tr.map(r=>r[0])].some(s=>bare(s).includes(w))));if(!l.length)return [];
+      const l=TFT.comps.filter(x=>x.t===T&&(!w||[x.n,...x.u.map(u=>TFT.ch[u[0]][0]),...x.tr.map(r=>r[0]),...(x.ag||[]).map(q=>TFT.ag[q][0])].some(s=>bare(s).includes(w))));if(!l.length)return [];
       return [el('section',{className:'tierband'},tierTag(T),el('div',{className:'metas'},...l.map(x=>{const e=held.get(x.id),b=el('button',{type:'button',className:'comp'+(e?e.dead?' out':' on':''),onclick:()=>openComp(x.id)},hex(x.u[0][0]),el('span',{className:'ct'},c(x.n),el('span',{className:'soft',textContent:e?e.dead?'Éliminée de ta run':e.pc?'Dans ta réserve':'Dans tes compos':`${style(x)}, top 4 ${x.top} %`})));b.style.setProperty('--art',compArt(x.u[0][0]));return b})))]}));
     if(!out.children.length)out.append(el('p',{className:'soft',textContent:'Aucune compo trouvée.'}))};
   q.oninput=t.onchange=draw;draw();
   return [el('div',{className:'top'},el('h1',{textContent:'Méta'}),c(`Set ${TFT.set}, patch ${TFT.patch}`,'pill')),...(patchOf(ver)!==patchOf(TFT.ver)?[el('p',{className:'stale',textContent:`Un patch est sorti depuis ces statistiques du ${new Date(TFT.date).toLocaleDateString('fr-FR')}. Les compos ont pu changer de niveau.`})]:[]),el('div',{className:'find'},q,t),out,
     el('p',{className:'soft src',textContent:`${TFT.comps.length} compos, ${TFT.games.toLocaleString('fr-FR')} parties analysées, Platine et plus. Statistiques OP.GG du ${new Date(TFT.date).toLocaleDateString('fr-FR')}, changements du patch 19.2 lus dans les notes de Riot. Cases et premiers plateaux : guides TFT Academy. Les plateaux des niveaux intermédiaires sont calculés par l’app selon les synergies : adapte-les à ce que tu trouves.`})]}
+// ---------- Guide TFT : règles de la run, techniques, tableaux du set ----------
+function guideT(){
+  const tbl=(head,rows,cls='')=>el('div',{className:'tblw'},el('table',{className:cls},el('thead',{},el('tr',{},...head.map(t=>el('th',{textContent:t})))),el('tbody',{},...rows.map(r=>el('tr',{},...r.map((v,i)=>el(i?'td':'th',{textContent:v})))))));
+  const fate=(p,q)=>{const safe=p<=(q==='hard'?3:4),pts=POINTS(p);return (safe?'Survit':p===5&&q==='normal'?'Sursis, une fois':'Éliminée')+(pts?`, ${many(pts,'point')}`:'')};
+  const odds=tbl(['Niveau','1 PO','2 PO','3 PO','4 PO','5 PO'],TFT.odds.map((r,i)=>[i+1,...r.map(v=>v?v+' %':'–')]),'odds');
+  odds.querySelectorAll('thead th').forEach((t,i)=>i&&t.style.setProperty('--cost',COST[i]));
+  const q=el('input',{type:'search',placeholder:'Chercher un augment ou une compo'});q.setAttribute('aria-label','Chercher un augment');
+  const by={};for(const x of TFT.comps)for(const a of x.ag||[])(by[a]??=[]).push(x);
+  const augs=Object.keys(by).sort((a,b)=>by[b].length-by[a].length||TFT.ag[a][0].localeCompare(TFT.ag[b][0],'fr')),list=el('ul',{className:'auglist'});
+  const fill=()=>{const w=bare(q.value);list.replaceChildren(...augs.filter(a=>!w||[TFT.ag[a][0],...by[a].map(x=>x.n)].some(s=>bare(s).includes(w))).map(a=>el('li',{},augImg(a),el('div',{},el('b',{textContent:TFT.ag[a][0]}),el('p',{className:'soft',textContent:TFT.ag[a][2]}),el('div',{className:'for'},...by[a].map(x=>el('button',{type:'button',className:'alt',onclick:()=>openComp(x.id)},hex(x.u[0][0]),x.n)))))));if(!list.children.length)list.append(el('li',{className:'soft',textContent:'Aucun augment trouvé.'}))};
+  q.oninput=fill;fill();
+  const tips=[
+    ["L'or","Chaque tranche de 10 PO te rapporte 1 PO d'intérêt par manche, jusqu'à 5 PO à partir de 50 PO. Dès que tu peux, garde 50 PO et ne dépense que ce qui dépasse."],
+    ['Les séries',"Enchaîner les victoires, ou les défaites, rapporte de l'or en plus. Une série de défaites voulue peut payer, mais ta vie baisse vite."],
+    ["L'expérience","Tu gagnes 2 XP par manche. Acheter de l'XP coûte 4 PO pour 4 XP. Le tableau plus bas donne l'XP de chaque niveau."],
+    ['Quand monter',"Rythme habituel : niveau 4 en 2-1, 5 en 2-5, 6 en 3-2, 7 en 3-5, 8 en 4-1 ou 4-2, 9 en 5-1 ou 5-2. Chaque compo dit où elle s'arrête."],
+    ['Reroll ou fast',"Une compo reroll reste à un petit niveau et relance pour mettre des champions pas chers à 3 étoiles. Une compo fast monte vite au niveau 8 ou 9, puis relance pour les champions à 4 et 5 PO."],
+    ['Les copies',"3 copies font un champion 2 étoiles, 9 copies un 3 étoiles. Chaque champion a un nombre limité d'exemplaires : si d'autres joueurs le prennent, il en reste moins pour toi."],
+    ['Les objets',"Fais d'abord les objets de ton porteur principal. En attendant qu'il arrive, pose-les sur un champion de départ qui fait le même travail. Au carrousel, prends le composant qui manque à ton porteur."],
+    ['Les augments',"Tu en choisis trois : en 2-1, en 3-2 et en 4-2. Au début, un augment d'économie ou d'objets va à toutes les compos. Ensuite, prends ce qui renforce ta compo."],
+    ['Le placement',"Tes champions solides devant, tes porteurs derrière, souvent dans un coin. Regarde les plateaux adverses : contre des assassins, cache ton porteur loin de leur côté."],
+    ['Ta vie',"Perdre des PV au début n'est grave que si tu ne te stabilises pas. Quand ta vie baisse, dépense ton or pour renforcer ton plateau."]];
+  return [el('div',{className:'top'},el('h1',{textContent:'Guide TFT'}),c(`Set ${TFT.set}`,'pill')),
+    panel('Les règles de ta run',el('ul',{className:'rules'},
+      el('li',{textContent:`Tu tires des compos de la méta et tu dois jouer avec. Tu as ${MAX} places, les autres compos attendent en réserve.`}),
+      el('li',{textContent:`1re place : 4 points, 2e : 3, 3e : 2, 4e : 1. Tous les ${goal()} points, tu gagnes une nouvelle compo.`}),
+      el('li',{textContent:'Partie normale : le top 4 survit, et une 5e place donne un sursis, une seule fois par compo.'}),
+      el('li',{textContent:'Classée et Double Up classé : mêmes points, top 4 pour survivre, pas de sursis. Seules les parties de cette file comptent.'}),
+      el('li',{textContent:'Hardcore : il faut le top 3, et aucun sursis. Une 4e place donne son point, mais la compo est éliminée.'}),
+      el('li',{textContent:`Une compo active qui passe ${IDLE} parties sans être jouée est éliminée. Plus de compo : la run est finie.`}),
+      el('li',{textContent:IPAD?'Après ta partie, touche la compo jouée puis ta place.':'Avec TFT ou le client LoL ouvert, la place et la compo sont lues après la partie. Sinon, choisis-les toi-même.'})),
+      tbl(['Place','Normale','Classée','Hardcore'],[1,2,3,4,5,6,7,8].map(p=>[nth(p),fate(p,'normal'),fate(p,'ranked'),fate(p,'hard')]),'fates')),
+    panel('Techniques',el('div',{className:'tips'},...tips.map(([a,b])=>el('div',{},c(a),b)))),
+    panel('Chances par niveau',el('p',{className:'soft',textContent:"Chance qu'une case de la boutique propose un champion de chaque coût."}),odds),
+    panel('Exemplaires dans une partie',el('p',{className:'soft',textContent:"Les 8 joueurs piochent dans le même stock. Certains champions n'y entrent qu'une fois débloqués."}),
+      tbl(['Coût','Exemplaires par champion','Champions','Dont à débloquer','Stock de départ','Avec tout débloqué'],TFT.pool.map(([c0,n,k,u,b,all])=>[`${c0} PO`,n,k,u,b,all])),
+      el('p',{className:'soft',textContent:'Pour un 3 étoiles, il te faut 9 exemplaires du même champion.'})),
+    panel('Expérience par niveau',tbl(['Niveau','XP pour le suivant','XP depuis le niveau 1'],TFT.xp.map(([n,t],i)=>[i+1,n||'Niveau max',t]))),
+    panel('Augments et compos',el('p',{className:'soft',textContent:`${augs.length} augments conseillés par les guides, avec les compos qui les aiment.`}),el('div',{className:'find'},q),list),
+    el('p',{className:'soft src',textContent:`Chances, exemplaires et XP : tables de TFT Academy pour le set ${TFT.set}, patch 19.2. Augments conseillés et transitions : guides TFT Academy. Noms et icônes : Riot Games. Cette liste est fixe : elle ne suit pas ta partie.`})]}
 function openComp(id){const d=$('sheet');d.replaceChildren(el('div',{className:'show solo'},...detail(id,null,'sheetT'),el('div',{className:'row'},btn('Fermer',()=>d.close()))));if(!d.open)d.showModal();d.scrollTop=0}
 
 function setupT(){
   const F=el('form',{className:'setupT'}),check=(n,on,a,b)=>el('label',{className:'check'},el('input',{type:'checkbox',name:n,checked:on}),el('span',{},a,el('br'),el('span',{className:'soft',textContent:b})));
   const q=picker('Parties',[['normal','Toutes les parties TFT'],['rtft','Classées'],['rdbl','Double Up classées']]);q.name='queue';const rule=el('p',{className:'soft'});
-  q.onchange=()=>rule.textContent=q.value==='normal'?`1re place : 4 points, 2e : 3, 3e : 2, 4e : 1. Tous les ${goal()} points, tu gagnes une nouvelle compo.`:'Tous les 100 LP gagnés, tu gagnes une nouvelle compo. Seules les parties de cette file comptent.';q.onchange();
+  q.onchange=()=>rule.textContent=`1re place : 4 points, 2e : 3, 3e : 2, 4e : 1. Tous les ${goal()} points, tu gagnes une nouvelle compo. `+(q.value==='normal'?'Une 5e place donne un sursis, une fois par compo.':'Pas de sursis : de la 5e à la 8e, la compo est éliminée. Seules les parties de cette file comptent.');q.onchange();
   F.append(el('h1',{textContent:'Nouvelle run TFT'}),el('p',{textContent:'Tu tires des compos de la méta du moment et tu dois jouer avec. Top 4, la compo survit. Sinon, elle est éliminée. Plus de compo, la run est finie.'}),el('p',{className:'soft',textContent:`Toutes les compos peuvent tomber, même les plus faibles. Une compo active est éliminée après ${IDLE} parties sans être jouée.`}),el('label',{},'Parties',q),rule,
     el('label',{},'Compos de départ',el('input',{name:'start',type:'number',min:1,max:6,value:3,required:true})),
     check('hard',false,'Hardcore','Pas de sursis, et il faut finir dans le top 3.'),
@@ -1327,10 +1408,11 @@ function profileT(){const out=[],live=lol?.open&&lol.account;
 
 function renderT(){
   const G=$('game');$('setup').hidden=true;G.hidden=false;$('tools').hidden=!S;$('tabs').hidden=false;
-  tabBar(S?[['team','Compos'],['pc',`Réserve (${box().length})`],['dead',`Éliminées (${dead().length})`],['path','Trajet'],['log','Journal'],['stats','Méta'],['runs','Runs'],['profile',IPAD?'Bilan':'Profil']]:[['team','Nouvelle run'],['stats','Méta'],['runs','Runs'],['profile',IPAD?'Bilan':'Profil']]);
+  tabBar(S?[['team','Compos'],['pc',`Réserve (${box().length})`],['dead',`Éliminées (${dead().length})`],['path','Trajet'],['log','Journal'],['stats','Méta'],['guide','Guide'],['runs','Runs'],['profile',IPAD?'Bilan':'Profil']]:[['team','Nouvelle run'],['stats','Méta'],['guide','Guide'],['runs','Runs'],['profile',IPAD?'Bilan':'Profil']]);
   if(S)$('undo').disabled=!past.length;
   if(view==='profile')return G.replaceChildren(...profileT());
   if(view==='stats')return G.replaceChildren(...metaList());
+  if(view==='guide')return G.replaceChildren(...guideT());
   if(view==='runs')return G.replaceChildren(...runsView());
   if(!S)return G.replaceChildren(setupT());
   if(view==='team'&&S.over)return G.replaceChildren(...endView());
